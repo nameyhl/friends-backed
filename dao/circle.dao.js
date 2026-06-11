@@ -1,0 +1,51 @@
+import BaseModel from "../models/base.model.js";
+import LoggerConfig from "../configs/logger.config.js";
+const logger = new LoggerConfig();
+
+/**
+ * 圈子数据访问层
+ * 数据库字段
+ * @param {*} id 圈子ID
+ * @param {*} name 圈子名称
+ * @param {*} description 圈子描述
+ * @param {*} creator 创建者ID
+ * @param {*} createdAt 创建时间
+ * @param {*} updatedAt 更新时间
+ */
+
+class CircleModel extends BaseModel {
+  constructor() {
+    super("circle");
+  }
+
+  /**
+   * 创建圈子
+   * @param {*} circle 圈子对象
+   * @returns 创建的圈子对象
+   */
+  async createCircle(circle) {
+    try {
+      return await this.create(circle);
+    } catch (error) {
+      // 记录错误日志
+      logger.error(error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取所有圈子
+   * @returns 所有圈子对象
+   */
+  async getAllCircles() {
+    try {
+      return await this.getAll();
+    } catch (error) {
+      // 记录错误日志
+      logger.error(error.message);
+      throw error;
+    }
+  }
+}
+
+export default CircleModel;

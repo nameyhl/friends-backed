@@ -1,14 +1,13 @@
 // db.js
-import mysql from 'mysql2';
-
+import mysql from "mysql2";
 
 class Database {
   constructor() {
     this.pool = mysql.createPool({
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || 'root',
-      database: process.env.DB_NAME || 'friends',
+      host: process.env.DB_HOST || "localhost",
+      user: process.env.DB_USER || "root",
+      password: process.env.DB_PASSWORD || "root",
+      database: process.env.DB_NAME || "friends",
       port: process.env.DB_PORT || 3306,
       connectionLimit: 10,
       waitForConnections: true
@@ -32,6 +31,12 @@ class Database {
   async execute(sql, params = []) {
     const [result] = await this.promisePool.query(sql, params);
     return result;
+  }
+
+  // 夺标联查操作
+  async queryJoin(sql, params = []) {
+    const [rows] = await this.promisePool.query(sql, params);
+    return rows;
   }
 
   // 事务操作
