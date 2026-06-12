@@ -39,7 +39,7 @@ class CircleModel extends BaseModel {
    */
   async getAllCircles() {
     try {
-      return await this.getAll();
+      return await this.findAll();
     } catch (error) {
       // 记录错误日志
       logger.error(error.message);

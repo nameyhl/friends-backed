@@ -1,5 +1,4 @@
 import CricleMapModel from "../dao/circleMap.dao.js";
-import logger from "../configs/logger.config.js";
 
 /**
  * 圈子点亮的地图服务
@@ -19,7 +18,6 @@ class CircleMapService {
       return await this.circleMapModel.createCircleMap(circleMap);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
   }
@@ -33,7 +31,6 @@ class CircleMapService {
       return await this.circleMapModel.getAllCircleMaps();
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
   }

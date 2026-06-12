@@ -20,13 +20,10 @@ class CircleController {
     try {
       const circle = await this.circleService.createCircle(req.body);
       // 成功响应
-      new Response(res).success({
-        message: "圈子创建成功",
-        circle
-      });
+      new Response(res).success(null);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
+      logger.logError(error.message);
       new Response(res).error(error.message);
     }
   }
@@ -41,13 +38,10 @@ class CircleController {
     try {
       const circles = await this.circleService.getAllCircles();
       // 成功响应
-      new Response(res).success({
-        message: "获取所有圈子成功",
-        circles
-      });
+      new Response(res).success(circles);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
+      logger.logError(error.message);
       new Response(res).error(error.message);
     }
   }

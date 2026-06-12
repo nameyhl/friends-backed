@@ -1,13 +1,13 @@
 import UserModel from "../dao/user.dao.js";
 import bcrypt from "bcrypt";
 import { v4 as uuidv4 } from "uuid";
-import LoggerConfig from "../configs/logger.config.js";
-const logger = new LoggerConfig();
+import JWTConfig from "../configs/JWT.config.js";
 /**
  * 用户服务层
  */
 class UserService {
   constructor() {
+    this.jwtConfig = new JWTConfig();
     this.userModel = new UserModel();
     this.saltRounds = 10;
   }
@@ -26,7 +26,6 @@ class UserService {
       return hashedPassword;
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw new Error("密码加密失败: " + error.message);
     }
   }
@@ -43,7 +42,6 @@ class UserService {
       return isValid;
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw new Error("密码验证失败: " + error.message);
     }
   }
@@ -68,10 +66,16 @@ class UserService {
       if (!isPasswordValid) {
         throw new Error("用户名或密码错误");
       }
-      return user;
+      // 生成JWT
+      const token = this.jwtConfig.generate(user);
+
+      // 返回用户对象
+      return {
+        token,
+        ...user
+      };
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
   }
@@ -96,7 +100,6 @@ class UserService {
       await this.userModel.createUser(user);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
     return user;

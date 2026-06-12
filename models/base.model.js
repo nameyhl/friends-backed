@@ -35,7 +35,6 @@ class BaseModel {
     const sql = `INSERT INTO ${this.tableName} (${keys.join(
       ","
     )}) VALUES (${placeholders})`;
-    console.log(sql, values);
     const result = await db.execute(sql, values);
 
     return await this.findById(result.insertId);

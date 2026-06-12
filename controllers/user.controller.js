@@ -1,7 +1,5 @@
 import UserService from "../services/user.service.js";
 import Response from "../configs/response.js";
-import LoggerConfig from "../configs/logger.config.js";
-const logger = new LoggerConfig();
 
 class UserController {
   constructor() {
@@ -19,10 +17,10 @@ class UserController {
         req.body.username,
         req.body.password
       );
-      new Response(res).success({ user });
+      new Response(res).success(user);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
+      logger.logError(error.message);
       new Response(res).error(error.message);
     }
   }
@@ -34,12 +32,11 @@ class UserController {
    */
   async register(req, res) {
     try {
-      console.log(req.body);
       const user = await this.userService.register(req.body);
       new Response(res).success({ user });
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
+      logger.logError(error.message);
       new Response(res).error(error.message);
     }
   }

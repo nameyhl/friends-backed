@@ -1,6 +1,7 @@
 import CircleMapService from "../services/circleMap.service.js";
 import LoggerConfig from "../configs/logger.config.js";
 const logger = new LoggerConfig();
+import Response from "../configs/response.js";
 
 /**
  * 圈子点亮的地图控制器
@@ -18,9 +19,10 @@ class CircleMapController {
     try {
       const circleMap = req.body;
       const result = await this.circleMapService.createCircleMap(circleMap);
-      res.status(201).json(result);
+      new Response(res).created(result);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      logger.logError(error.message);
+      new Response(res).error(error.message);
     }
   }
   /**
@@ -30,9 +32,10 @@ class CircleMapController {
   async getAllCircleMaps(req, res) {
     try {
       const result = await this.circleMapService.getAllCircleMaps();
-      res.status(200).json(result);
+      new Response(res).success(result);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      logger.logError(error.message);
+      new Response(res).error(error.message);
     }
   }
 }

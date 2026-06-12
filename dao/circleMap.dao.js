@@ -1,4 +1,4 @@
-import BaseModel from "../models/base.model";
+import BaseModel from "../models/base.model.js";
 import LoggerConfig from "../configs/logger.config.js";
 const logger = new LoggerConfig();
 
@@ -29,7 +29,6 @@ class CricleMapModel extends BaseModel {
       return await this.create(circleMap);
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
   }
@@ -40,10 +39,9 @@ class CricleMapModel extends BaseModel {
    */
   async getAllCircleMaps() {
     try {
-      return await this.getAll();
+      return await this.findAll();
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
       throw error;
     }
   }

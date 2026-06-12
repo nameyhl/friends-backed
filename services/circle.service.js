@@ -1,6 +1,5 @@
 import CircleModel from "../dao/circle.dao.js";
-import LoggerConfig from "../configs/logger.config.js";
-const logger = new LoggerConfig();
+import { v4 as uuidv4 } from "uuid";
 /**
  * 圈子服务层
  */
@@ -16,10 +15,12 @@ class CircleService {
    */
   async createCircle(circle) {
     try {
+      circle.id = uuidv4();
+      circle.createdAt = new Date().toLocaleString().replaceAll("/", "-");
+      circle.updatedAt = new Date().toLocaleString().replaceAll("/", "-");
       return await this.circleModel.createCircle(circle);
     } catch (error) {
       // 记录错误日志
-      logger.error("创建圈子失败: " + error.message);
       throw error;
     }
   }
@@ -32,7 +33,6 @@ class CircleService {
       return await this.circleModel.getAllCircles();
     } catch (error) {
       // 记录错误日志
-      logger.error("获取所有圈子失败: " + error.message);
       throw error;
     }
   }

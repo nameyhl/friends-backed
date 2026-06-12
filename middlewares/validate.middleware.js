@@ -13,8 +13,8 @@ class ValidateMiddleware {
    * @param {*} res 响应对象
    * @param {*} next 下一个中间件
    */
-  async validate(rule, field) {
-    return async (req, res, next) => {
+  validate(rule, field = "body") {
+    return (req, res, next) => {
       let nullFields = [];
       let invalidFields = [];
       const value = req[field];
@@ -27,12 +27,16 @@ class ValidateMiddleware {
         }
       }
 
+      let errorMessage = "";
+      if (nullFields.length > 0) {
+        errorMessage += `参数错误, ${nullFields.join(",")}是必填项 `;
+      }
+      if (invalidFields.length > 0) {
+        errorMessage += `${invalidFields.join(",")}无效`;
+      }
+
       if (nullFields.length > 0 || invalidFields.length > 0) {
-        return Response.error(
-          `参数错误, ${nullFields.join(",")}是必填项, ${invalidFields.join(
-            ","
-          )}无效`
-        );
+        return new Response(res).error(errorMessage);
       }
       next();
     };

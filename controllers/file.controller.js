@@ -1,4 +1,4 @@
-import Response from "../configs/resopnse.js";
+import Response from "../configs/response.js";
 import LoggerConfig from "../configs/logger.config.js";
 const logger = new LoggerConfig();
 
@@ -18,7 +18,7 @@ class FileController {
       });
     } catch (error) {
       // 记录错误日志
-      logger.error(error.message);
+      logger.logError(error.message);
       new Response(res).error(error.message);
     }
   }
