@@ -1,5 +1,7 @@
 import UserService from "../services/user.service.js";
 import Response from "../configs/response.js";
+import LoggerConfig from "../configs/logger.config.js";
+const logger = new LoggerConfig();
 
 class UserController {
   constructor() {

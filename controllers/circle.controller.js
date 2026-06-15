@@ -45,5 +45,23 @@ class CircleController {
       new Response(res).error(error.message);
     }
   }
+
+  /**
+   * 删除圈子
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 删除的圈子对象
+   */
+  async deleteCircle(req, res) {
+    try {
+      const circle = await this.circleService.deleteCircle(req.params.id);
+      // 成功响应
+      new Response(res).success(null);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 export default CircleController;

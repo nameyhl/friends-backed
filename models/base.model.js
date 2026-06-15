@@ -8,7 +8,7 @@ class BaseModel {
   }
 
   async findAll() {
-    const sql = `SELECT * FROM ${this.tableName}`;
+    const sql = `SELECT * FROM ${this.tableName} WHERE isDelete = 0`;
     return await db.getAll(sql);
   }
 
@@ -18,8 +18,8 @@ class BaseModel {
    * @returns 记录
    */
   async findById(id) {
-    const sql = `SELECT * FROM ${this.tableName} WHERE id = ?`;
-    return await db.getOne(sql, [id]);
+    const sql = `SELECT * FROM ${this.tableName} WHERE id = ? AND isDelete = 0`;
+    return await db.getOne(sql, [id, 0]);
   }
 
   /**
@@ -68,7 +68,8 @@ class BaseModel {
    * @returns 删除结果
    */
   async delete(id) {
-    const sql = `DELETE FROM ${this.tableName} WHERE id = ?`;
+    // 通过修改isDelete参数来实现逻辑删除
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE id = ?`;
     return await db.execute(sql, [id]);
   }
 
@@ -80,7 +81,7 @@ class BaseModel {
   async getOne(condition) {
     const keys = Object.keys(condition);
     const values = Object.values(condition);
-    const whereClause = keys.map(key => `${key} = ?`).join(" AND ");
+    const whereClause = keys.map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
     const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause}`;
     return await db.getOne(sql, values);
   }
@@ -93,6 +94,21 @@ class BaseModel {
    */
   async query(sql, params = []) {
     return await db.queryJoin(sql, params);
+  }
+
+  /**
+   * 分页查询
+   * @param {*} page 页码
+   * @param {*} pageSize 每页数量
+   * @param {*} params 查询参数
+   * @returns 查询结果
+   */
+  async paginate(page, pageSize, params = {}) {
+    const offset = (page - 1) * pageSize;
+    // 添加isDelete=0条件
+    const whereClause = Object.keys(params).map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
+    const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY id DESC LIMIT ${offset}, ${pageSize}`;
+    return await db.getAll(sql, [...Object.values(params), 0]);
   }
 }
 

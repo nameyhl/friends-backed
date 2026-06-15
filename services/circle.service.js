@@ -36,6 +36,16 @@ class CircleService {
       throw error;
     }
   }
+
+  // 删除圈子
+  async deleteCircle(id) {
+    try {
+      return await this.circleModel.deleteCircle(id);
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 
 export default CircleService;

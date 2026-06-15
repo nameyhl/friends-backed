@@ -46,6 +46,31 @@ class CircleModel extends BaseModel {
       throw error;
     }
   }
+
+  /**
+   * 删除圈子
+   * @param {*} id 圈子ID
+   * @returns 删除的圈子对象
+   */
+  async deleteCircle(id) {
+    try {
+      // 检查圈子是否存在且未被删除
+      const circle = await this.findById(id);
+      if (!circle) {
+        throw new Error("圈子已被删除");
+      }
+      // 更新圈子状态为已删除
+      const result = await this.delete(id);
+      if (result.affectedRows > 0) {
+        return await this.findById(id);
+      }
+      throw new Error("删除失败");
+    } catch (error) {
+      // 记录错误日志
+      logger.error(error.message);
+      throw error;
+    }
+  }
 }
 
 export default CircleModel;

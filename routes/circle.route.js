@@ -24,4 +24,7 @@ router.post(
 router.get("/all", jwtConfig.verify, (req, res) => {
   circleController.getAllCircles(req, res);
 });
+router.delete("/delete/:id", jwtConfig.verify, (req, res) => {
+  circleController.deleteCircle(req, res);
+});
 export default router;

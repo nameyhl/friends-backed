@@ -56,7 +56,7 @@ class UserService {
     try {
       const user = await this.userModel.getUser(username);
       if (!user) {
-        throw new Error("用户名或密码错误");
+        throw new Error("用户名不存在");
       }
       // 验证密码是否匹配
       const isPasswordValid = await this.comparePassword(
@@ -64,7 +64,7 @@ class UserService {
         user.password
       );
       if (!isPasswordValid) {
-        throw new Error("用户名或密码错误");
+        throw new Error("密码错误");
       }
       // 生成JWT
       const token = this.jwtConfig.generate(user);
