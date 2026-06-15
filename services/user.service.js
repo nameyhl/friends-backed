@@ -104,6 +104,18 @@ class UserService {
     }
     return user;
   }
+  /**
+   * 获取所有用户
+   * @returns 用户列表
+   */
+  async getAllUser() {
+    try {
+      return await this.userModel.getAllUser();
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 
 export default UserService;

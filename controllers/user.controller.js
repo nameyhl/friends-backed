@@ -42,5 +42,21 @@ class UserController {
       new Response(res).error(error.message);
     }
   }
+
+  /**
+   * 获取所有用户
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   */
+  async getAllUser(req, res) {
+    try {
+      const users = await this.userService.getAllUser();
+      new Response(res).success(users);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 export default UserController;

@@ -63,6 +63,19 @@ class UserModel extends BaseModel {
       throw error;
     }
   }
+  /**
+   * 获取所有用户
+   * @returns 用户列表
+   */
+  async getAllUser() {
+    try {
+      return await this.findAll();
+    } catch (error) {
+      // 记录错误日志
+      logger.error(error.message);
+      throw error;
+    }
+  }
 }
 
 export default UserModel;

@@ -1,4 +1,5 @@
 import db from "../configs/db.config.js";
+import { formatDate } from "../utils/index.js";
 /**
  * 基础模型
  */
@@ -7,8 +8,15 @@ class BaseModel {
     this.tableName = tableName;
   }
 
+  // 查询所有-未删除的记录
   async findAll() {
     const sql = `SELECT * FROM ${this.tableName} WHERE isDelete = 0`;
+    return await db.getAll(sql);
+  }
+
+  // 查询所有-已删除的记录
+  async findAllDeleted() {
+    const sql = `SELECT * FROM ${this.tableName} WHERE isDelete = 1`;
     return await db.getAll(sql);
   }
 
@@ -23,11 +31,46 @@ class BaseModel {
   }
 
   /**
+   * 根据参数查询记录 - 未删除的记录
+   * @param {*} params 查询参数
+   * @returns 查询结果
+   */
+  async findByParams(params) {
+    let whereClause = "";
+    if (params) {
+      whereClause =
+        Object.keys(params)
+          .map(key => `${key} = ?`)
+          .join(" AND ") + " AND isDelete = 0";
+    }
+    const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause}`;
+    return await db.getAll(sql, Object.values(params));
+  }
+  /**
+   * 根据参数查询记录 - 已删除的记录
+   * @param {*} params 查询参数
+   * @returns 查询结果
+   */
+  async findByParamsDeleted(params) {
+    let whereClause = "";
+    if (params) {
+      whereClause =
+        Object.keys(params)
+          .map(key => `${key} = ?`)
+          .join(" AND ") + " AND isDelete = 1";
+    }
+    const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause}`;
+    return await db.getAll(sql, Object.values(params));
+  }
+
+  /**
    * 创建记录
    * @param {*} data 创建数据
    * @returns 创建后的记录
    */
   async create(data) {
+    data.createdAt = formatDate();
+    data.updatedAt = formatDate();
     const keys = Object.keys(data);
     const values = Object.values(data);
     const placeholders = keys.map(() => "?").join(",");
@@ -48,6 +91,7 @@ class BaseModel {
    */
 
   async update(id, data) {
+    data.updatedAt = formatDate();
     const keys = Object.keys(data);
     const values = Object.values(data);
     const setClause = keys.map(key => `${key} = ?`).join(",");
@@ -74,6 +118,17 @@ class BaseModel {
   }
 
   /**
+   * 修改表的isDelete字段
+   * @param {*} id 记录ID
+   * @param {*} data 更新数据
+   * @returns 更新结果
+   */
+  async updateIsDelete(id) {
+    let sql = `UPDATE ${this.tableName} SET isDelete = ? WHERE id = ?`;
+    return await db.execute(sql, [0, id]);
+  }
+
+  /**
    * 根据条件查询记录
    * @param {*} condition 查询条件
    * @returns 查询结果
@@ -81,7 +136,8 @@ class BaseModel {
   async getOne(condition) {
     const keys = Object.keys(condition);
     const values = Object.values(condition);
-    const whereClause = keys.map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
+    const whereClause =
+      keys.map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
     const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause}`;
     return await db.getOne(sql, values);
   }
@@ -106,9 +162,42 @@ class BaseModel {
   async paginate(page, pageSize, params = {}) {
     const offset = (page - 1) * pageSize;
     // 添加isDelete=0条件
-    const whereClause = Object.keys(params).map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
+    const whereClause =
+      Object.keys(params)
+        .map(key => `${key} = ?`)
+        .join(" AND ") + " AND isDelete = 0";
     const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY id DESC LIMIT ${offset}, ${pageSize}`;
     return await db.getAll(sql, [...Object.values(params), 0]);
+  }
+
+  /**
+   * 通过视图查询
+   * @param {*} viewName 视图名称
+   * @param {*} params 查询参数
+   * @returns 查询结果
+   */
+  async queryViewPaginate(viewName, params = {}) {
+    const { page, pageSize, ...restParams } = params;
+    const offset = (page - 1) * pageSize;
+    // 添加isDelete=0条件
+    let whereClause = "";
+    if (restParams) {
+      whereClause = Object.keys(restParams)
+        .map(key => `${key} = ?`)
+        .join(" AND ");
+    }
+    if (whereClause) {
+      whereClause += " AND isDelete = 0";
+    } else {
+      whereClause = "isDelete = 0";
+    }
+    let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
+    if (page && pageSize) {
+      sql += ` ORDER BY createAt DESC LIMIT ${offset}, ${pageSize}`;
+    }
+    console.log(sql);
+
+    return await db.getAll(sql, restParams);
   }
 }
 
