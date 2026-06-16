@@ -36,7 +36,7 @@ class CircleController {
    */
   async getAllCircles(req, res) {
     try {
-      const circles = await this.circleService.getAllCircles();
+      const circles = await this.circleService.getAllCircles(req);
       // 成功响应
       new Response(res).success(circles);
     } catch (error) {

@@ -1,5 +1,5 @@
 import db from "../configs/db.config.js";
-import { formatDate } from "../utils/index.js";
+import { formatTime } from "../utils/index.js";
 /**
  * 基础模型
  */
@@ -69,8 +69,11 @@ class BaseModel {
    * @returns 创建后的记录
    */
   async create(data) {
-    data.createdAt = formatDate();
-    data.updatedAt = formatDate();
+    if (!data.createdAt || !data.updatedAt || !data.isDelete) {
+      data.createdAt = formatTime(new Date());
+      data.updatedAt = formatTime(new Date());
+    }
+
     const keys = Object.keys(data);
     const values = Object.values(data);
     const placeholders = keys.map(() => "?").join(",");
@@ -177,8 +180,8 @@ class BaseModel {
    * @returns 查询结果
    */
   async queryViewPaginate(viewName, params = {}) {
-    const { page, pageSize, ...restParams } = params;
-    const offset = (page - 1) * pageSize;
+    const { page, size, ...restParams } = params;
+    const offset = (page - 1) * size;
     // 添加isDelete=0条件
     let whereClause = "";
     if (restParams) {
@@ -192,12 +195,20 @@ class BaseModel {
       whereClause = "isDelete = 0";
     }
     let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
-    if (page && pageSize) {
-      sql += ` ORDER BY createAt DESC LIMIT ${offset}, ${pageSize}`;
+    if (page && size) {
+      sql += ` ORDER BY createdAt DESC LIMIT ${offset}, ${size}`;
     }
-    console.log(sql);
 
     return await db.getAll(sql, restParams);
+  }
+
+  /**
+   * 所有的数量
+   * @returns 数量
+   */
+  async getCount() {
+    const sql = `SELECT COUNT(*) AS total FROM ${this.tableName} WHERE isDelete = 0`;
+    return await db.getAll(sql);
   }
 }
 

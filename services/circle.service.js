@@ -1,5 +1,6 @@
 import CircleModel from "../dao/circle.dao.js";
 import { v4 as uuidv4 } from "uuid";
+import { formatTime } from "../utils/index.js";
 /**
  * 圈子服务层
  */
@@ -16,8 +17,9 @@ class CircleService {
   async createCircle(circle) {
     try {
       circle.id = uuidv4();
-      circle.createdAt = new Date().toLocaleString().replaceAll("/", "-");
-      circle.updatedAt = new Date().toLocaleString().replaceAll("/", "-");
+      circle.createdAt = formatTime(new Date());
+      circle.updatedAt = formatTime(new Date());
+
       return await this.circleModel.createCircle(circle);
     } catch (error) {
       // 记录错误日志
@@ -28,9 +30,9 @@ class CircleService {
    * 获取所有圈子
    * @returns 圈子数组
    */
-  async getAllCircles() {
+  async getAllCircles(req) {
     try {
-      return await this.circleModel.getAllCircles();
+      return await this.circleModel.getAllCircles(req);
     } catch (error) {
       // 记录错误日志
       throw error;

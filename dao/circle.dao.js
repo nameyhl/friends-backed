@@ -37,9 +37,18 @@ class CircleModel extends BaseModel {
    * 获取所有圈子
    * @returns 所有圈子对象
    */
-  async getAllCircles() {
+  async getAllCircles(req) {
     try {
-      return await this.queryViewPaginate("circle_user_view");
+      const circles = await this.queryViewPaginate("circle_user_view", {
+        page: req.query.page,
+        size: req.query.size
+      });
+      const count = await this.getCount();
+
+      return {
+        circles,
+        total: count[0].total
+      };
     } catch (error) {
       // 记录错误日志
       logger.error(error.message);
