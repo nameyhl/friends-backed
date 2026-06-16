@@ -63,5 +63,25 @@ class CircleController {
       new Response(res).error(error.message);
     }
   }
+  /**
+   * 通过userId获取用户创建的圈子
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 用户创建的圈子数组
+   */
+  async getCirclesByUserId(req, res) {
+    try {
+      console.log(req.params.userId);
+      const circles = await this.circleService.getCirclesByUserId(
+        req.params.userId
+      );
+      // 成功响应
+      new Response(res).success(circles);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 export default CircleController;

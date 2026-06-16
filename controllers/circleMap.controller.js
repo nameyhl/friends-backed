@@ -19,7 +19,7 @@ class CircleMapController {
     try {
       const circleMap = req.body;
       const result = await this.circleMapService.createCircleMap(circleMap);
-      new Response(res).created(result);
+      new Response(res).success(result);
     } catch (error) {
       logger.logError(error.message);
       new Response(res).error(error.message);
@@ -32,6 +32,37 @@ class CircleMapController {
   async getAllCircleMaps(req, res) {
     try {
       const result = await this.circleMapService.getAllCircleMaps();
+      new Response(res).success(result);
+    } catch (error) {
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
+  /**
+   * 获取圈子点亮的地图
+   * @param {*} id 圈图ID
+   * @returns 圈图点亮的地图对象
+   */
+  async getCircleMapById(req, res) {
+    try {
+      const result = await this.circleMapService.getCircleMapById(
+        req.params.id
+      );
+      new Response(res).success(result);
+    } catch (error) {
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
+  /**
+   * 删除圈子点亮的地图
+   * @param {*} id 圈图ID
+   * @returns 删除的圈子点亮的地图对象
+   * @throws {Error} 圈图不存在
+   */
+  async deleteCircleMap(req, res) {
+    try {
+      const result = await this.circleMapService.deleteCircleMap(req.params.id);
       new Response(res).success(result);
     } catch (error) {
       logger.logError(error.message);

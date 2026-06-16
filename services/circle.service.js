@@ -48,6 +48,20 @@ class CircleService {
       throw error;
     }
   }
+
+  /**
+   * 通过userId获取用户创建的圈子
+   * @param {*} userId 用户ID
+   * @returns 用户创建的圈子数组
+   */
+  async getCirclesByUserId(userId) {
+    try {
+      return await this.circleModel.getCirclesByUserId(userId);
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 
 export default CircleService;

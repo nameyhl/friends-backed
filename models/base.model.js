@@ -210,6 +210,25 @@ class BaseModel {
     const sql = `SELECT COUNT(*) AS total FROM ${this.tableName} WHERE isDelete = 0`;
     return await db.getAll(sql);
   }
+
+  async queryView(viewName, params = {}) {
+    // 添加isDelete=0条件
+    let whereClause = "";
+    if (params) {
+      whereClause = Object.keys(params)
+        .map(key => `${key} = ?`)
+        .join(" AND ");
+    }
+    if (whereClause) {
+      whereClause += " AND isDelete = 0";
+    } else {
+      whereClause = "isDelete = 0";
+    }
+    let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
+    console.log(sql);
+
+    return await db.getAll(sql, Object.values(params));
+  }
 }
 
 export default BaseModel;

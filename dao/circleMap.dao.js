@@ -26,7 +26,8 @@ class CricleMapModel extends BaseModel {
    */
   async createCircleMap(circleMap) {
     try {
-      return await this.create(circleMap);
+      await this.create(circleMap);
+      return circleMap;
     } catch (error) {
       // 记录错误日志
       throw error;
@@ -40,6 +41,37 @@ class CricleMapModel extends BaseModel {
   async getAllCircleMaps() {
     try {
       return await this.findAll();
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
+
+  /**
+   * 获取圈子点亮的地图
+   * @param {*} id 圈图ID
+   * @returns 圈图点亮的地图对象
+   */
+  async findById(id) {
+    try {
+      console.log(id);
+
+      return await this.findByParams({ circleId: id });
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
+  /**
+   * 删除圈子点亮的地图
+   * @param {*} id 圈图ID
+   * @returns 删除的圈子点亮的地图对象
+   * @throws {Error} 圈图不存在
+   */
+  async deleteCircleMap(id) {
+    try {
+      await this.delete(id);
+      return null;
     } catch (error) {
       // 记录错误日志
       throw error;

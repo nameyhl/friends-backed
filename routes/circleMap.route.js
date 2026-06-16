@@ -22,7 +22,11 @@ router.post(
     circleMapController.createCircleMap(req, res);
   }
 );
-router.get("/all", jwtConfig.verify, (req, res) => {
-  circleMapController.getAllCircleMaps(req, res);
+router.get("/all/:id", jwtConfig.verify, (req, res) => {
+  circleMapController.getCircleMapById(req, res);
 });
+router.delete("/delete/:id", jwtConfig.verify, (req, res) => {
+  circleMapController.deleteCircleMap(req, res);
+});
+
 export default router;

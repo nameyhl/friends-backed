@@ -42,3 +42,14 @@ export const createCircleMapValidate = {
     validate: null
   }
 };
+
+export const getCircleValidate = {
+  page: {
+    required: true,
+    validate: null
+  },
+  size: {
+    required: true,
+    validate: null
+  }
+};
