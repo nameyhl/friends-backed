@@ -1,0 +1,35 @@
+import BaseModel from "../models/base.model.js";
+
+/**
+ * 文件数据访问层
+ * @class
+ * @extends BaseModel
+ * 数据库字段
+ * @param {*} id 文件ID
+ * @param {*} name 文件名
+ * @param {*} path 文件路径
+ * @param {*} uploader 上传人ID
+ * @param {*} createdAt 创建时间
+ * @param {*} updatedAt 更新时间
+ * @description 用于处理文件相关的数据库操作
+ */
+
+class FileDao extends BaseModel {
+  constructor() {
+    super("files");
+  }
+  /**
+   * 上传文件
+   * @async
+   * @function upload
+   * @param {*} file 文件对象
+   * @returns {Promise<*>} 上传后的文件对象
+   * @description 用于上传文件到数据库
+   */
+  // 上传文件
+  async upload(file) {
+    return await this.create(file);
+  }
+}
+
+export default FileDao;

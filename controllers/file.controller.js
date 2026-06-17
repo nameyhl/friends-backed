@@ -1,8 +1,12 @@
 import Response from "../configs/response.js";
+import FileService from "../services/file.service.js";
 import LoggerConfig from "../configs/logger.config.js";
 const logger = new LoggerConfig();
 
 class FileController {
+  constructor() {
+    this.fileService = new FileService();
+  }
   /**
    * 上传文件
    * @param {*} req 请求对象
@@ -11,10 +15,11 @@ class FileController {
    */
   async upload(req, res) {
     try {
-      await this.multer(req, res);
+      const file = req.file;
+      const result = await this.fileService.upload(file);
       new Response(res).success({
         message: "文件上传成功",
-        filename: req.file.filename
+        filename: result
       });
     } catch (error) {
       // 记录错误日志
