@@ -54,8 +54,6 @@ class CricleMapModel extends BaseModel {
    */
   async findById(id) {
     try {
-      console.log(id);
-
       return await this.findByParams({ circleId: id });
     } catch (error) {
       // 记录错误日志

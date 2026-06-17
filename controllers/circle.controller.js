@@ -71,7 +71,6 @@ class CircleController {
    */
   async getCirclesByUserId(req, res) {
     try {
-      console.log(req.params.userId);
       const circles = await this.circleService.getCirclesByUserId(
         req.params.userId
       );

@@ -225,8 +225,6 @@ class BaseModel {
       whereClause = "isDelete = 0";
     }
     let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
-    console.log(sql);
-
     return await db.getAll(sql, Object.values(params));
   }
 }
