@@ -30,6 +30,19 @@ class FileDao extends BaseModel {
   async upload(file) {
     return await this.create(file);
   }
+
+  /**
+   * 获取文件
+   * @async
+   * @function getFile
+   * @param {*} id 文件ID
+   * @returns {Promise<*>} 文件内容
+   * @description 用于从数据库中获取文件内容
+   */
+  // 获取文件
+  async getFile(id) {
+    return await this.findByParams({ circleMapId: id });
+  }
 }
 
 export default FileDao;

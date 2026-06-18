@@ -1,6 +1,4 @@
 import BaseModel from "../models/base.model.js";
-import LoggerConfig from "../configs/logger.config.js";
-const logger = new LoggerConfig();
 
 /**
  * 圈子点亮的地图

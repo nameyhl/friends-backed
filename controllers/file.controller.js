@@ -27,6 +27,27 @@ class FileController {
       new Response(res).error(error.message);
     }
   }
+
+  /**
+   * 获取文件
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 文件内容
+   */
+  async getFile(req, res) {
+    try {
+      const filename = req.query.filename;
+      const fileContent = await this.fileService.getFile(filename);
+      new Response(res).success({
+        message: "文件获取成功",
+        fileContent
+      });
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 
 export default FileController;

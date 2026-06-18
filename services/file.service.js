@@ -1,4 +1,6 @@
 import FileDao from "../dao/file.dao.js";
+import CircleMapDao from "../dao/circleMap.dao.js";
+let circleMapDao = new CircleMapDao();
 
 /**
  * 文件服务层
@@ -20,6 +22,26 @@ class FileService {
   // 上传文件
   async upload(file) {
     return await this.fileDao.upload(file);
+  }
+  /**
+   * 获取文件
+   * @async
+   * @function getFile
+   * @function getFile
+   * @param {*} id 地图ID
+   * @returns {Promise<*>} 文件内容
+   * @description 用于从数据库中获取文件内容
+   */
+  // 获取文件
+  async getFile(id) {
+    // 1、获取所有点亮的地图
+    const circleMap = await circleMapDao.findById(id);
+    // 2、根据点亮地图查找文件
+    circleMap.forEach(async item => {
+      item.file = await this.fileDao.getFile(item.id);
+    });
+    // 3、返回文件内容
+    return circleMap;
   }
 }
 export default FileService;
