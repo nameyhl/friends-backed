@@ -21,6 +21,8 @@ class FileService {
    */
   // 上传文件
   async upload(file) {
+    file.id = new Date().getTime();
+    delete file.file;
     return await this.fileDao.upload(file);
   }
   /**
@@ -34,14 +36,19 @@ class FileService {
    */
   // 获取文件
   async getFile(id) {
-    // 1、获取所有点亮的地图
-    const circleMap = await circleMapDao.findById(id);
-    // 2、根据点亮地图查找文件
-    circleMap.forEach(async item => {
-      item.file = await this.fileDao.getFile(item.id);
-    });
-    // 3、返回文件内容
-    return circleMap;
+    try {
+      // 1、获取所有点亮的地图
+      const circleMap = await circleMapDao.findById(id);
+      // 2、根据点亮地图查找文件
+      for (const item of circleMap) {
+        item.file = await this.fileDao.getFile(item.id);
+      }
+
+      // 3、返回文件内容
+      return circleMap;
+    } catch (error) {
+      throw error;
+    }
   }
 }
 export default FileService;

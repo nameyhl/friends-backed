@@ -10,7 +10,7 @@ router.post("/upload", multer.single("file"), (req, res) => {
   fileController.upload(req, res);
 });
 
-router.get("/getFile", (req, res) => {
+router.get("/getFile/:id", (req, res) => {
   fileController.getFile(req, res);
 });
 

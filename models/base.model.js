@@ -69,8 +69,10 @@ class BaseModel {
    * @returns 创建后的记录
    */
   async create(data) {
-    if (!data.createdAt || !data.updatedAt || !data.isDelete) {
+    if (data?.createdAt) {
       data.createdAt = formatTime(new Date());
+    }
+    if (data?.updatedAt) {
       data.updatedAt = formatTime(new Date());
     }
 

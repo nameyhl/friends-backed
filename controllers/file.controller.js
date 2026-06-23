@@ -15,7 +15,7 @@ class FileController {
    */
   async upload(req, res) {
     try {
-      const file = req.file;
+      const file = req.body;
       const result = await this.fileService.upload(file);
       new Response(res).success({
         message: "文件上传成功",
@@ -36,12 +36,9 @@ class FileController {
    */
   async getFile(req, res) {
     try {
-      const filename = req.query.filename;
-      const fileContent = await this.fileService.getFile(filename);
-      new Response(res).success({
-        message: "文件获取成功",
-        fileContent
-      });
+      const id = req.params.id;
+      const fileContent = await this.fileService.getFile(id);
+      new Response(res).success(fileContent);
     } catch (error) {
       // 记录错误日志
       logger.logError(error.message);

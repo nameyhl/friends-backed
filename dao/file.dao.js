@@ -11,6 +11,7 @@ import BaseModel from "../models/base.model.js";
  * @param {*} uploader 上传人ID
  * @param {*} createdAt 创建时间
  * @param {*} updatedAt 更新时间
+ * @param {*} circleMapId 地图ID
  * @description 用于处理文件相关的数据库操作
  */
 
