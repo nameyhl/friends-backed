@@ -29,6 +29,10 @@ dotenv.config({ path: envPath });
   app.use(cors.default());
   app.use(express.default.json());
   app.use(express.default.urlencoded({ extended: true }));
+  
+  // 静态文件服务 - 提供上传文件的访问
+  const uploadDir = resolve(__dirname, process.env.UPLOAD_DIR || "./uploads");
+  app.use("/uploads", express.default.static(uploadDir));
 
   // 路由
   app.get("/health", (req, res) => {

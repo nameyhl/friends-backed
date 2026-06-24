@@ -22,7 +22,6 @@ class FileService {
   // 上传文件
   async upload(file) {
     file.id = new Date().getTime();
-    delete file.file;
     return await this.fileDao.upload(file);
   }
   /**

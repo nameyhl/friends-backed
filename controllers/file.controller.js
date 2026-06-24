@@ -15,10 +15,18 @@ class FileController {
    */
   async upload(req, res) {
     try {
-      const file = req.body;
-      const result = await this.fileService.upload(file);
+      const file = req.file;
+      if (!file) {
+        throw new Error("未上传文件");
+      }
+      const fileUrl = `/file/${req.body.circleMapId}/${file.filename}`;
+      const result = await this.fileService.upload({
+        ...req.body,
+        path: fileUrl
+      });
       new Response(res).success({
         message: "文件上传成功",
+        fileUrl: fileUrl,
         filename: result
       });
     } catch (error) {
