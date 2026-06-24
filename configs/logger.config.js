@@ -1,17 +1,63 @@
+const c = {
+  reset: "\x1b[0m",
+  red: "\x1b[31m",
+  green: "\x1b[32m",
+  yellow: "\x1b[33m",
+  blue: "\x1b[34m",
+  gray: "\x1b[90m"
+};
 class LoggerConfig {
   constructor() {
     this.log = console.log;
     this.error = console.error;
     this.warn = console.warn;
+    this.style = c;
   }
 
   /**
    * 记录错误日志
-   * @param {*} message 错误信息
+   * @param {*} error 错误信息或Error对象
    */
-  logError(message) {
+  logError(error) {
     let time = new Date().toLocaleString().replaceAll("/", "-");
-    this.error(`[${time}] : ${message}`);
+    let message = "";
+    let stack = "";
+
+    if (error instanceof Error) {
+      message = error.message;
+      stack = error.stack || "";
+    } else {
+      message = String(error);
+      stack = new Error().stack || "";
+    }
+
+    const stackLines = stack.split("\n").slice(2);
+    const callerInfo = stackLines.length > 0 ? stackLines[0].trim() : "";
+    const fileInfo =
+      callerInfo.match(/at\s+(.+?)\s+\((.+?):(\d+):(\d+)\)/) ||
+      callerInfo.match(/at\s+(.+?):(\d+):(\d+)/);
+
+    let location = "";
+    if (fileInfo) {
+      const filePath = fileInfo[fileInfo.length - 3];
+      const line = fileInfo[fileInfo.length - 2];
+      const column = fileInfo[fileInfo.length - 1];
+      const fileName = filePath.split(/[\\/]/).pop();
+      location = `${c.blue}${fileName}:${line}:${column}${c.reset}`;
+    }
+
+    this.error(`[${time}] : ${c.red}[error] ${message}${c.reset}`);
+    if (location) {
+      this.error(`[${time}] : ${c.gray}位置: ${location}${c.reset}`);
+    }
+    if (stackLines.length > 0) {
+      this.error(`[${time}] : ${c.gray}调用栈:${c.reset}`);
+      stackLines.forEach((line, index) => {
+        if (index < 5) {
+          this.error(`[${time}] : ${c.gray}  ${line.trim()}${c.reset}`);
+        }
+      });
+    }
   }
   /**
    * 记录警告日志
@@ -19,7 +65,7 @@ class LoggerConfig {
    */
   logWarn(message) {
     let time = new Date().toLocaleString().replaceAll("/", "-");
-    this.warn(`[${time}] :  ${message}`);
+    this.warn(`[${time}] : ${c.yellow}[warn] ${message}${c.reset}`);
   }
   /**
    * 记录信息日志
@@ -27,7 +73,7 @@ class LoggerConfig {
    */
   logInfo(message) {
     let time = new Date().toLocaleString().replaceAll("/", "-");
-    this.log(`[${time}] :  ${message}`);
+    this.log(`[${time}] : ${c.green}[info] ${message}${c.reset}`);
   }
 }
 export default LoggerConfig;
