@@ -53,6 +53,24 @@ class FileController {
       new Response(res).error(error.message);
     }
   }
+
+  /**
+   * 获取图片时间戳
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 图片时间戳
+   */
+  async getPictureTime(req, res) {
+    try {
+      const id = req.params.id;
+      const pictureTime = await this.fileService.getPictureTime(id);
+      new Response(res).success(pictureTime);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 
 export default FileController;

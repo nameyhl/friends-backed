@@ -24,6 +24,7 @@ class FileService {
     file.id = new Date().getTime();
     return await this.fileDao.upload(file);
   }
+  
   /**
    * 获取文件
    * @async
@@ -48,6 +49,25 @@ class FileService {
     } catch (error) {
       throw error;
     }
+  }
+
+  /**
+   * 获取图片时间
+   * @async
+   * @function getPictureTime
+   * @param {*} id 地图ID
+   * @returns {Promise<*>} 图片时间
+   * @description 用于从数据库中获取图片时间
+   */
+  // 获取图片时间
+  async getPictureTime(id) {
+
+    // 获取所有解锁的地图id
+    const circleMap = await circleMapDao.findById(id);
+    const circleMapIds = circleMap.map((item) => item.id);
+    console.log(circleMapIds);
+    // 2、根据点亮地图查找文件
+    return await this.fileDao.getPictureTime(id);
   }
 }
 export default FileService;

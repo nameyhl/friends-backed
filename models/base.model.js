@@ -69,13 +69,13 @@ class BaseModel {
    * @returns 创建后的记录
    */
   async create(data) {
-    if (data?.createdAt) {
+    
+    if (!data?.createdAt) {
       data.createdAt = formatTime(new Date());
     }
-    if (data?.updatedAt) {
+    if (!data?.updatedAt) {
       data.updatedAt = formatTime(new Date());
     }
-
     const keys = Object.keys(data);
     const values = Object.values(data);
     const placeholders = keys.map(() => "?").join(",");

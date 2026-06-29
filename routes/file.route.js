@@ -13,5 +13,8 @@ router.post("/upload", multer.single("file"), (req, res) => {
 router.get("/getFile/:id", (req, res) => {
   fileController.getFile(req, res);
 });
+router.get("/getPictureTime/:id", (req, res) => {
+  fileController.getPictureTime(req, res);
+});
 
 export default router;

@@ -73,5 +73,18 @@ class CricleMapModel extends BaseModel {
       throw error;
     }
   }
+
+  /**
+   * 获取所有解锁的地图ID
+   * @returns 所有解锁的地图ID数组
+   */
+  async getUnlockedCircleMapIds(circleId) {
+    try {
+      return await this.findByParams({ circleId: circleId, isDelete: 0 });
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 export default CricleMapModel;

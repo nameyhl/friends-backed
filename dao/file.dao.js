@@ -44,6 +44,20 @@ class FileDao extends BaseModel {
   async getFile(id) {
     return await this.findByParams({ circleMapId: id });
   }
+
+  /**
+   * 获取图片时间
+   * @async
+   * @function getPictureTime
+   * @param {*} id 地图ID
+   * @returns {Promise<*>} 图片时间
+   * @description 用于从数据库中获取图片时间
+   */
+  // 获取图片时间
+  async getPictureTime(circleMapId) {
+    let sql = `SELECT createdAt FROM file WHERE circleMapId = ? AND isDelete = 0`;
+    return await this.getOne(sql, [circleMapId]);
+  }
 }
 
 export default FileDao;
