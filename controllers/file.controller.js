@@ -71,6 +71,23 @@ class FileController {
       new Response(res).error(error.message);
     }
   }
+  /**
+   * 获取时间范围内的图片列表
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 图片列表
+   */
+  async getPictureList(req, res) {
+    try {
+      const id = req.params.id;
+      const pictureList = await this.fileService.getPictureList(id, req.query);
+      new Response(res).success(pictureList);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 
 export default FileController;

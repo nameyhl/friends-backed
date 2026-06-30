@@ -54,7 +54,7 @@ export const getCircleValidate = {
   }
 };
 export const uploadValidate = {
-  circleId: {
+  circleMapId: {
     required: true,
     validate: null
   }

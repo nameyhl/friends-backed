@@ -69,7 +69,6 @@ class BaseModel {
    * @returns 创建后的记录
    */
   async create(data) {
-    
     if (!data?.createdAt) {
       data.createdAt = formatTime(new Date());
     }
@@ -216,6 +215,62 @@ class BaseModel {
   async queryView(viewName, params = {}) {
     // 添加isDelete=0条件
     let whereClause = "";
+    const values = [];
+
+    if (params) {
+      const conditions = [];
+      for (const key of Object.keys(params)) {
+        const value = params[key];
+        if (value && !Array.isArray(value)) {
+          // 处理范围查询对象，如 { gte: 10, lte: 20 }
+          if (value.gte !== undefined) {
+            conditions.push(`${key} >= ?`);
+            values.push(value.gte);
+          }
+          if (value.lte !== undefined) {
+            conditions.push(`${key} <= ?`);
+            values.push(value.lte);
+          }
+          if (value.gt !== undefined) {
+            conditions.push(`${key} > ?`);
+            values.push(value.gt);
+          }
+          if (value.lt !== undefined) {
+            conditions.push(`${key} < ?`);
+            values.push(value.lt);
+          }
+          if (value.ne !== undefined) {
+            conditions.push(`${key} != ?`);
+            values.push(value.ne);
+          }
+        } else {
+          // 普通等值查询
+          conditions.push(`${key} = ?`);
+          values.push(value);
+        }
+      }
+      whereClause = conditions.join(" AND ");
+    }
+
+    if (whereClause) {
+      whereClause += " AND isDelete = 0";
+    } else {
+      whereClause = "isDelete = 0";
+    }
+
+    let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
+    return await db.getAll(sql, values);
+  }
+
+  /**
+   * 查询指定参数
+   * @param {*} viewName 视图名称
+   * @param {*} params 查询参数
+   * @param {*} needParams 需要的参数
+   * @returns 查询结果
+   */
+  async queryViewParams(viewName, params = {}, needParams = []) {
+    let whereClause = "";
     if (params) {
       whereClause = Object.keys(params)
         .map(key => `${key} = ?`)
@@ -226,7 +281,9 @@ class BaseModel {
     } else {
       whereClause = "isDelete = 0";
     }
-    let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
+    let sql = `SELECT ${needParams.join(
+      ","
+    )} FROM ${viewName} WHERE ${whereClause}`;
     return await db.getAll(sql, Object.values(params));
   }
 }

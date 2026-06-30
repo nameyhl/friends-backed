@@ -24,7 +24,7 @@ class FileService {
     file.id = new Date().getTime();
     return await this.fileDao.upload(file);
   }
-  
+
   /**
    * 获取文件
    * @async
@@ -43,7 +43,6 @@ class FileService {
       for (const item of circleMap) {
         item.file = await this.fileDao.getFile(item.id);
       }
-
       // 3、返回文件内容
       return circleMap;
     } catch (error) {
@@ -61,13 +60,58 @@ class FileService {
    */
   // 获取图片时间
   async getPictureTime(id) {
+    // 1、根据点亮地图查找文件说有的时间
+    const TimeList = await this.fileDao.queryViewParams(
+      "file_map_circle_view",
+      {
+        circleId: id
+      },
+      ["createdAt"]
+    );
+    let timeSet = [
+      ...new Set(
+        TimeList.map(item =>
+          item.createdAt.toLocaleString().split(" ")[0].replace(/\//g, "-")
+        )
+      )
+    ];
 
-    // 获取所有解锁的地图id
-    const circleMap = await circleMapDao.findById(id);
-    const circleMapIds = circleMap.map((item) => item.id);
-    console.log(circleMapIds);
-    // 2、根据点亮地图查找文件
-    return await this.fileDao.getPictureTime(id);
+    return timeSet;
+  }
+
+  // 获取时间范围内的列表
+  async getPictureList(id, data) {
+    // 1、根据点亮地图查找文件说有的时间
+    const pictureList = await this.fileDao.queryView("file_map_circle_view", {
+      circleId: id,
+      createdAt: {
+        gte: data.startTime,
+        lte: data.endTime
+      }
+    });
+
+    const pictureTree = await this.convertToTree(pictureList);
+    return pictureTree;
+  }
+
+  // 将查询到的数据转换为树形结构
+  async convertToTree(data) {
+    let tree = [];
+    for (const item of data) {
+      let obj = tree.find(item => item.id === item.circleMapId);
+      if (obj) {
+        obj.file.push(item);
+      } else {
+        tree.push({
+          id: item.circleMapId,
+          address: item.address,
+          uploaderName: item.username || item.nickname,
+          file: [item]
+        });
+      }
+    }
+    return tree;
   }
 }
+
 export default FileService;

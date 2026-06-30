@@ -10,21 +10,18 @@ import { uploadValidate } from "../configs/validate.config.js";
 const router = express.Router();
 
 const fileController = new FileController();
-router.post(
-  "/upload",
-  jwtConfig.verify,
-  Validate.validate(uploadValidate),
-  multer.single("file"),
-  (req, res) => {
-    fileController.upload(req, res);
-  }
-);
+router.post("/upload", jwtConfig.verify, multer.single("file"), (req, res) => {
+  fileController.upload(req, res);
+});
 
 router.get("/getFile/:id", jwtConfig.verify, (req, res) => {
   fileController.getFile(req, res);
 });
 router.get("/getPictureTime/:id", (req, res) => {
   fileController.getPictureTime(req, res);
+});
+router.get("/getPictureList/:id", (req, res) => {
+  fileController.getPictureList(req, res);
 });
 
 export default router;
