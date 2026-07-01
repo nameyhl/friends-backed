@@ -88,6 +88,26 @@ class FileController {
       new Response(res).error(error.message);
     }
   }
+
+  /**
+   * 获取地图下的图片列表
+   * @param {*} req 请求对象
+   * @param {*} res 响应对象
+   * @returns 地图下的图片列表
+   */
+  async getPictureByCircleMapId(req, res) {
+    try {
+      const circleMapId = req.params.circleMapId;
+      const pictureList = await this.fileService.getPictureByCircleMapId(
+        circleMapId
+      );
+      new Response(res).success(pictureList);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 
 export default FileController;

@@ -112,6 +112,21 @@ class FileService {
     }
     return tree;
   }
+
+  /**
+   * 获取地图下的图片列表
+   * @async
+   * @function getPictureByCircleMapId
+   * @param {*} circleMapId 地图ID
+   * @returns {Promise<*>} 地图下的图片列表
+   * @description 用于从数据库中获取地图下的图片列表
+   */
+  // 获取地图下的图片列表
+  async getPictureByCircleMapId(circleMapId) {
+    return await this.fileDao.queryView("file_map_circle_view", {
+      circleMapId: circleMapId
+    });
+  }
 }
 
 export default FileService;

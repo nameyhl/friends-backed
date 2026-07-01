@@ -221,8 +221,7 @@ class BaseModel {
       const conditions = [];
       for (const key of Object.keys(params)) {
         const value = params[key];
-        if (value && !Array.isArray(value)) {
-          // 处理范围查询对象，如 { gte: 10, lte: 20 }
+        if (value && typeof value === "object" && !Array.isArray(value)) {
           if (value.gte !== undefined) {
             conditions.push(`${key} >= ?`);
             values.push(value.gte);

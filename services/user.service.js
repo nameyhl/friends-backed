@@ -54,7 +54,6 @@ class UserService {
    */
   async login(username, password) {
     try {
-      console.log("访问成功")
       const user = await this.userModel.getUser(username);
       if (!user) {
         throw new Error("用户名不存在");

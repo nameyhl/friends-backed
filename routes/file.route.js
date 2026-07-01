@@ -23,5 +23,8 @@ router.get("/getPictureTime/:id", (req, res) => {
 router.get("/getPictureList/:id", (req, res) => {
   fileController.getPictureList(req, res);
 });
+router.get("/getPictureByCircleMapId/:circleMapId", (req, res) => {
+  fileController.getPictureByCircleMapId(req, res);
+});
 
 export default router;
