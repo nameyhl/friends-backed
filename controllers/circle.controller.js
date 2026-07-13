@@ -54,7 +54,7 @@ class CircleController {
    */
   async deleteCircle(req, res) {
     try {
-      const circle = await this.circleService.deleteCircle(req.params.id);
+      await this.circleService.deleteCircle(req.params.id);
       // 成功响应
       new Response(res).success(null);
     } catch (error) {

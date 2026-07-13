@@ -1,0 +1,42 @@
+import LightStoreService from "../services/lightStore.service";
+import logger from "../utils/logger";
+import Response from "../configs/response";
+/**
+ * 用于处理点亮商铺相关的路由请求
+ * @class
+ * @function LightStoreController
+ * @description 用于处理点亮商铺相关的路由请求
+ * @param {*} lightStore 点亮商铺对象
+ */
+class LightStoreController {
+  constructor() {
+    this.lightStoreService = new LightStoreService();
+  }
+
+  // 新增点亮商铺
+  async create(req, res) {
+    try {
+      const lightStore = req.body;
+      const result = await this.lightStoreService.create(lightStore);
+      new Response(res).success(result);
+    } catch (error) {
+      logger.error("新增点亮商铺失败", error);
+      new Response(res).error(error);
+    }
+  }
+
+  // 获取通过circleMapId获取点亮商铺
+  async getLightStoreByCircleMapId(req, res) {
+    try {
+      const circleMapId = req.params.circleMapId;
+      const result = await this.lightStoreService.getLightStoreByCircleMapId(
+        circleMapId
+      );
+      new Response(res).success(result);
+    } catch (error) {
+      logger.error("获取通过circleMapId获取点亮商铺失败", error);
+      new Response(res).error(error);
+    }
+  }
+}
+export default LightStoreController;

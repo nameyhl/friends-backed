@@ -29,6 +29,15 @@ class BindUserDao extends BaseModel {
     return await this.findByParams({ circleId, userId });
   }
 
+  /**
+   * 查询圆子下的所有用户 -- 获取用户相关信息
+   * @param {*} circleId 圆子ID
+   * @returns 查询结果
+   */
+  async getCircleUserList(circleId) {
+    return await this.queryView("user_circle_view", { circleId });
+  }
+
   async getBindUserList(circleId) {
     return await this.findByParams({ circleId });
   }
@@ -50,6 +59,11 @@ class BindUserDao extends BaseModel {
    */
   async unBindUser(id) {
     return await this.delete(id);
+  }
+
+  async unBindByCircleId(circleId, connection = null) {
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE circleId = ?`;
+    return await this.executeSql(sql, [circleId], connection);
   }
 }
 

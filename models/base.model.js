@@ -1,11 +1,25 @@
 import db from "../configs/db.config.js";
 import { formatTime } from "../utils/index.js";
-/**
- * 基础模型
- */
+
 class BaseModel {
   constructor(tableName) {
     this.tableName = tableName;
+  }
+
+  async executeSql(sql, params = [], connection = null) {
+    if (connection) {
+      const [result] = await connection.query(sql, params);
+      return result;
+    }
+    return await db.execute(sql, params);
+  }
+
+  async querySql(sql, params = [], connection = null) {
+    if (connection) {
+      const [rows] = await connection.query(sql, params);
+      return rows;
+    }
+    return await db.getAll(sql, params);
   }
 
   // 查询所有-未删除的记录

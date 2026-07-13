@@ -44,6 +44,24 @@ class FileDao extends BaseModel {
   async getFile(id) {
     return await this.findByParams({ circleMapId: id });
   }
+
+  async deleteByCircleMapId(circleMapId, connection = null) {
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE circleMapId = ?`;
+    return await this.executeSql(sql, [circleMapId], connection);
+  }
+
+  async deleteByCircleMapIds(circleMapIds, connection = null) {
+    if (circleMapIds.length === 0) return;
+    const placeholders = circleMapIds.map(() => "?").join(",");
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE circleMapId IN (${placeholders})`;
+    return await this.executeSql(sql, circleMapIds, connection);
+  }
+
+  async getFilePathsByCircleMapId(circleMapId, connection = null) {
+    const sql = `SELECT path FROM ${this.tableName} WHERE circleMapId = ? AND isDelete = 0`;
+    const result = await this.querySql(sql, [circleMapId], connection);
+    return result.map(item => item.path);
+  }
 }
 
 export default FileDao;

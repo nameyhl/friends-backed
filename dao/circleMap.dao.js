@@ -1,20 +1,11 @@
 import BaseModel from "../models/base.model.js";
+import db from "../configs/db.config.js";
+import FileModel from "./file.dao.js";
 
-/**
- * 圈子点亮的地图
- * @param {*} id 地图ID
- * @param {*} circleId 圈子ID
- * @param {*} latitude 纬度
- * @param {*} longitude 经度
- * @param {*} address 地址
- * @param {*} creator 创建者ID
- * @param {*} description 描述
- * @param {*} createdAt 创建时间
- * @param {*} updatedAt 更新时间
- */
-class CricleMapModel extends BaseModel {
+class CircleMapModel extends BaseModel {
   constructor() {
     super("circle_map");
+    this.fileModel = new FileModel();
   }
 
   /**
@@ -58,20 +49,39 @@ class CricleMapModel extends BaseModel {
       throw error;
     }
   }
+
   /**
-   * 删除圈子点亮的地图
-   * @param {*} id 圈图ID
-   * @returns 删除的圈子点亮的地图对象
-   * @throws {Error} 圈图不存在
+   * 根据地图ID获取单个地图
+   * @param {*} mapId 地图ID
+   * @returns 地图对象
    */
-  async deleteCircleMap(id) {
+  async findByMapId(mapId) {
     try {
-      await this.delete(id);
-      return null;
+      const sql = `SELECT * FROM ${this.tableName} WHERE id = ? AND isDelete = 0`;
+      return await this.query(sql, [mapId]);
     } catch (error) {
-      // 记录错误日志
       throw error;
     }
+  }
+
+  async deleteByCircleId(circleId, connection = null) {
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE circleId = ?`;
+    return await this.executeSql(sql, [circleId], connection);
+  }
+
+  async getMapIdsByCircleId(circleId, connection = null) {
+    const sql = `SELECT id FROM ${this.tableName} WHERE circleId = ? AND isDelete = 0`;
+    const result = await this.querySql(sql, [circleId], connection);
+    return result.map(item => item.id);
+  }
+
+  async deleteCircleMap(id) {
+    await db.transaction(async (connection) => {
+      const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE id = ?`;
+      await this.executeSql(sql, [id], connection);
+      await this.fileModel.deleteByCircleMapId(id, connection);
+    });
+    return id;
   }
 
   /**
@@ -87,4 +97,4 @@ class CricleMapModel extends BaseModel {
     }
   }
 }
-export default CricleMapModel;
+export default CircleMapModel;

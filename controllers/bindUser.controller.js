@@ -6,15 +6,39 @@ class BindUserController {
     this.bindUserService = new BindUserService();
   }
 
+  /**
+   * 绑定用户
+   * @param {*} req 请求
+   * @param {*} res 响应
+   * @returns
+   */
   async bindUser(req, res) {
     const { userList, circleId } = req.body;
     const result = await this.bindUserService.bindUser({ userList, circleId });
     return new Response(res).success(result);
   }
 
+  /**
+   * 查询绑定用户列表 -- 只获取id相关信息
+   * @param {*} req 请求
+   * @param {*} res 响应
+   * @returns
+   */
   async getBindUserList(req, res) {
     const { circleId } = req.query;
     const result = await this.bindUserService.getBindUserList(circleId);
+    return new Response(res).success(result);
+  }
+
+  /**
+   * 查询圆子下的所有用户 -- 获取用户相关信息
+   * @param {*} req 请求
+   * @param {*} res 响应
+   * @returns
+   */
+  async getCircleUserList(req, res) {
+    const { circleId } = req.query;
+    const result = await this.bindUserService.getCircleUserList(circleId);
     return new Response(res).success(result);
   }
 }

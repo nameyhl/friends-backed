@@ -1,67 +1,53 @@
-import CricleMapModel from "../dao/circleMap.dao.js";
+import CircleMapModel from "../dao/circleMap.dao.js";
+import LoggerConfig from "../configs/logger.config.js";
 import { v4 as uuidv4 } from "uuid";
+import { deleteFilesByCircleMapId } from "../utils/file.js";
+const logger = new LoggerConfig();
 
-/**
- * 圈子点亮的地图服务
- */
 class CircleMapService {
   constructor() {
-    this.circleMapModel = new CricleMapModel();
+    this.circleMapModel = new CircleMapModel();
   }
 
-  /**
-   * 创建圈子点亮的地图
-   * @param {*} circleMap 圈子点亮的地图对象
-   * @returns 创建的圈子点亮的地图对象
-   */
   async createCircleMap(circleMap) {
     try {
       circleMap.id = new Date().getTime().toString();
       return await this.circleMapModel.createCircleMap(circleMap);
     } catch (error) {
-      // 记录错误日志
       throw error;
     }
   }
 
-  /**
-   * 获取所有圈子点亮的地图
-   * @returns 所有圈子点亮的地图对象
-   */
   async getAllCircleMaps() {
     try {
       return await this.circleMapModel.getAllCircleMaps();
     } catch (error) {
-      // 记录错误日志
       throw error;
     }
   }
 
-  /**
-   * 获取圈子点亮的地图
-   * @param {*} id 圈图ID
-   * @returns 圈图点亮的地图对象
-   */
   async getCircleMapById(id) {
     try {
       return await this.circleMapModel.findById(id);
     } catch (error) {
-      // 记录错误日志
       throw error;
     }
   }
 
-  /**
-   * 删除圈子点亮的地图
-   * @param {*} id 圈图ID
-   * @returns 删除的圈子点亮的地图对象
-   * @throws {Error} 圈图不存在
-   */
   async deleteCircleMap(id) {
     try {
-      return await this.circleMapModel.deleteCircleMap(id);
+      const mapId = await this.circleMapModel.deleteCircleMap(id);
+
+      try {
+        await deleteFilesByCircleMapId(mapId);
+      } catch (error) {
+        logger.error(
+          `删除地图文件失败，circleMapId: ${mapId}, error: ${error.message}`
+        );
+      }
+
+      return null;
     } catch (error) {
-      // 记录错误日志
       throw error;
     }
   }

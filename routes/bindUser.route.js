@@ -16,4 +16,8 @@ bindUserRouter.get("/getBindUserList", jwtConfig.verify, (res, req) => {
   bindUserController.getBindUserList(res, req);
 });
 
+bindUserRouter.get("/getCircleUserList", jwtConfig.verify, (res, req) => {
+  bindUserController.getCircleUserList(res, req);
+});
+
 export default bindUserRouter;

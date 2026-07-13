@@ -6,6 +6,11 @@ class BindUserService {
     this.bindUserDao = new BindUserDao();
   }
 
+  /**
+   * 绑定用户
+   * @param {*} data 绑定用户数据
+   * @returns 绑定结果
+   */
   async bindUser(data) {
     try {
       data.id = uuidv4();
@@ -56,8 +61,22 @@ class BindUserService {
     }
   }
 
+  /**
+   * 查询绑定用户列表 -- 只获取id相关信息
+   * @param {*} circleId 圆子ID
+   * @returns 查询结果
+   */
   async getBindUserList(circleId) {
     return await this.bindUserDao.getBindUserList(circleId);
+  }
+
+  /**
+   * 查询圆子下的所有用户 -- 获取用户相关信息
+   * @param {*} circleId 圆子ID
+   * @returns 查询结果
+   */
+  async getCircleUserList(circleId) {
+    return await this.bindUserDao.getCircleUserList(circleId);
   }
 }
 

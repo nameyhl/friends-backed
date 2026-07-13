@@ -1,21 +1,17 @@
 import BaseModel from "../models/base.model.js";
 import LoggerConfig from "../configs/logger.config.js";
+import db from "../configs/db.config.js";
+import CircleMapModel from "./circleMap.dao.js";
+import FileModel from "./file.dao.js";
+import BindUserModel from "./bindUser.dao.js";
 const logger = new LoggerConfig();
-
-/**
- * 圈子数据访问层
- * 数据库字段
- * @param {*} id 圈子ID
- * @param {*} name 圈子名称
- * @param {*} description 圈子描述
- * @param {*} creator 创建者ID
- * @param {*} createdAt 创建时间
- * @param {*} updatedAt 更新时间
- */
 
 class CircleModel extends BaseModel {
   constructor() {
     super("circle");
+    this.circleMapModel = new CircleMapModel();
+    this.fileModel = new FileModel();
+    this.bindUserModel = new BindUserModel();
   }
 
   /**
@@ -56,29 +52,34 @@ class CircleModel extends BaseModel {
     }
   }
 
-  /**
-   * 删除圈子
-   * @param {*} id 圈子ID
-   * @returns 删除的圈子对象
-   */
   async deleteCircle(id) {
-    try {
-      // 检查圈子是否存在且未被删除
-      const circle = await this.findById(id);
-      if (!circle) {
+    let mapIds = [];
+    
+    await db.transaction(async (connection) => {
+      await this.bindUserModel.unBindByCircleId(id, connection);
+      
+      mapIds = await this.circleMapModel.getMapIdsByCircleId(id, connection);
+      
+      for (const mapId of mapIds) {
+        await this.fileModel.deleteByCircleMapId(mapId, connection);
+      }
+      
+      await this.circleMapModel.deleteByCircleId(id, connection);
+      
+      const sqlCheck = `SELECT * FROM ${this.tableName} WHERE id = ? AND isDelete = 0`;
+      const circle = await this.querySql(sqlCheck, [id], connection);
+      if (!circle || circle.length === 0) {
         throw new Error("圈子已被删除");
       }
-      // 更新圈子状态为已删除
-      const result = await this.delete(id);
-      if (result.affectedRows > 0) {
-        return await this.findById(id);
+
+      const sqlDelete = `UPDATE ${this.tableName} SET isDelete = 1 WHERE id = ?`;
+      const result = await this.executeSql(sqlDelete, [id], connection);
+      if (result.affectedRows === 0) {
+        throw new Error("删除失败");
       }
-      throw new Error("删除失败");
-    } catch (error) {
-      // 记录错误日志
-      logger.error(error.message);
-      throw error;
-    }
+    });
+    
+    return mapIds;
   }
 
   /**
