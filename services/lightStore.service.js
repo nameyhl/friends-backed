@@ -1,4 +1,6 @@
-import LightStoreDao from "../dao/ligntStore.dao";
+import LightStoreDao from "../dao/ligntStore.dao.js";
+import UserRatingStoreDao from "../dao/userRatingStore.dao.js";
+import { v4 as uuidv4 } from "uuid";
 /**
  * 用于处理点亮商铺相关的业务逻辑
  * @class
@@ -9,12 +11,45 @@ import LightStoreDao from "../dao/ligntStore.dao";
 class LightStoreService {
   constructor() {
     this.lightStoreDao = new LightStoreDao();
+    this.userRatingStoreDao = new UserRatingStoreDao();
   }
 
   // 新增点亮商铺
-  async create(lightStore) {
+  async createStore(lightStore) {
     try {
-      return await this.lightStoreDao.create(lightStore);
+      let storeInfo = {
+        id: new Date().getTime(),
+        name: lightStore.name,
+        location: lightStore.location,
+        opentime: lightStore.opentime,
+        rating: lightStore.rating,
+        address: lightStore.address,
+        photos: lightStore.photos,
+        tags: lightStore.tags,
+        comment: lightStore.comment,
+        creatorId: lightStore.creatorId
+      };
+      let userList = [];
+      let partnerList = lightStore.partner.split(",");
+
+      partnerList.map(item => {
+        userList.push({
+          id: uuidv4(),
+          userId: item,
+          storeId: storeInfo.id
+        });
+      });
+
+      await this.lightStoreDao.createTransaction(async connection => {
+        // 新增店铺
+        await this.lightStoreDao.createStore(storeInfo, connection);
+        // 新增用户对店铺的评分
+        for (let item of userList) {
+          await this.userRatingStoreDao.createRating(item, connection);
+        }
+      });
+
+      // return await this.lightStoreDao.createStore(lightStore);
     } catch (error) {
       // 记录错误日志
       throw error;

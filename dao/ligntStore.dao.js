@@ -1,4 +1,4 @@
-import BaseModel from "../models/base.model";
+import BaseModel from "../models/base.model.js";
 
 /**
  * 用于处理点亮商铺相关的数据库操作
@@ -28,10 +28,18 @@ class LightStoreDao extends BaseModel {
     super("light_store");
   }
 
+  // 点亮商铺事务
+  async createTransaction(callback) {
+    return await this.transaction(callback);
+  }
+
   // 新增点亮商铺
-  async create(lightStore) {
+  async createStore(lightStore, connection = null) {
     try {
-      return await this.create(lightStore);
+      if (connection) {
+        let { sql, values } = this.createSql(lightStore);
+        return await this.executeSql(sql, values, connection);
+      }
     } catch (error) {
       // 记录错误日志
       throw error;

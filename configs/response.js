@@ -7,7 +7,7 @@ class Response {
    * 成功响应
    * @param {*} data 成功数据
    */
-  success(data) {
+  success(data = null) {
     this.res.json({
       code: 200,
       message: "成功",

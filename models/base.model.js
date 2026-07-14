@@ -6,6 +6,11 @@ class BaseModel {
     this.tableName = tableName;
   }
 
+  // 事务
+  async transaction(callback) {
+    return await db.transaction(callback);
+  }
+
   async executeSql(sql, params = [], connection = null) {
     if (connection) {
       const [result] = await connection.query(sql, params);
@@ -83,6 +88,13 @@ class BaseModel {
    * @returns 创建后的记录
    */
   async create(data) {
+    const { sql, values } = this.createSql(data);
+    const result = await db.execute(sql, values);
+    return await this.findById(result.insertId);
+  }
+
+  // 创建记录sql
+  createSql(data) {
     if (!data?.createdAt) {
       data.createdAt = formatTime(new Date());
     }
@@ -96,9 +108,10 @@ class BaseModel {
     const sql = `INSERT INTO ${this.tableName} (${keys.join(
       ","
     )}) VALUES (${placeholders})`;
-    const result = await db.execute(sql, values);
-
-    return await this.findById(result.insertId);
+    return {
+      sql,
+      values
+    };
   }
 
   /**

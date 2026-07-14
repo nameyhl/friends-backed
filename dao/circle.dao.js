@@ -54,18 +54,18 @@ class CircleModel extends BaseModel {
 
   async deleteCircle(id) {
     let mapIds = [];
-    
-    await db.transaction(async (connection) => {
+
+    await this.transaction(async connection => {
       await this.bindUserModel.unBindByCircleId(id, connection);
-      
+
       mapIds = await this.circleMapModel.getMapIdsByCircleId(id, connection);
-      
+
       for (const mapId of mapIds) {
         await this.fileModel.deleteByCircleMapId(mapId, connection);
       }
-      
+
       await this.circleMapModel.deleteByCircleId(id, connection);
-      
+
       const sqlCheck = `SELECT * FROM ${this.tableName} WHERE id = ? AND isDelete = 0`;
       const circle = await this.querySql(sqlCheck, [id], connection);
       if (!circle || circle.length === 0) {
@@ -78,7 +78,7 @@ class CircleModel extends BaseModel {
         throw new Error("删除失败");
       }
     });
-    
+
     return mapIds;
   }
 

@@ -1,6 +1,8 @@
-import LightStoreService from "../services/lightStore.service";
-import logger from "../utils/logger";
-import Response from "../configs/response";
+import LightStoreService from "../services/lightStore.service.js";
+import LoggerConfig from "../configs/logger.config.js";
+import Response from "../configs/response.js";
+
+const logger = new LoggerConfig();
 /**
  * 用于处理点亮商铺相关的路由请求
  * @class
@@ -14,10 +16,10 @@ class LightStoreController {
   }
 
   // 新增点亮商铺
-  async create(req, res) {
+  async createStore(req, res) {
     try {
       const lightStore = req.body;
-      const result = await this.lightStoreService.create(lightStore);
+      const result = await this.lightStoreService.createStore(lightStore);
       new Response(res).success(result);
     } catch (error) {
       logger.error("新增点亮商铺失败", error);

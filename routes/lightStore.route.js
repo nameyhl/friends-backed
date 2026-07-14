@@ -1,5 +1,5 @@
 import express from "express";
-import LightStoreController from "../controllers/lightStore.controller";
+import LightStoreController from "../controllers/lightStore.controller.js";
 const lightStoreController = new LightStoreController();
 
 import JWTConfig from "../configs/JWT.config.js";
@@ -7,7 +7,7 @@ const jwtConfig = new JWTConfig();
 
 const router = express.Router();
 router.post("/create", jwtConfig.verify, (req, res) => {
-  lightStoreController.create(req, res);
+  lightStoreController.createStore(req, res);
 });
 router.get(
   "/getLightStoreByCircleMapId/:circleMapId",
