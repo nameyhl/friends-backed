@@ -16,4 +16,10 @@ router.get(
     lightStoreController.getLightStoreByCircleMapId(req, res);
   }
 );
+router.get("/getRecommendIndex/:storeId", jwtConfig.verify, (req, res) => {
+  lightStoreController.getRecommendIndex(req, res);
+});
+router.put("/updateRating", jwtConfig.verify, (req, res) => {
+  lightStoreController.updateRating(req, res);
+});
 export default router;

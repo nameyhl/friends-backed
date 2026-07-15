@@ -30,13 +30,34 @@ class LightStoreController {
   // 获取通过circleMapId获取点亮商铺
   async getLightStoreByCircleMapId(req, res) {
     try {
-      const circleMapId = req.params.circleMapId;
+      const data = req.params;
       const result = await this.lightStoreService.getLightStoreByCircleMapId(
-        circleMapId
+        data
       );
       new Response(res).success(result);
     } catch (error) {
       logger.error("获取通过circleMapId获取点亮商铺失败", error);
+      new Response(res).error(error);
+    }
+  }
+
+  async getRecommendIndex(req, res) {
+    try {
+      const storeId = req.params.storeId;
+      const result = await this.lightStoreService.getRecommendIndex(storeId);
+      new Response(res).success(result);
+    } catch (error) {
+      logger.error("获取店铺推荐索引失败", error);
+      new Response(res).error(error);
+    }
+  }
+  async updateRating(req, res) {
+    try {
+      const data = req.body;
+      const result = await this.lightStoreService.updateRating(data);
+      new Response(res).success(null);
+    } catch (error) {
+      logger.error("更新用户评分失败", error);
       new Response(res).error(error);
     }
   }

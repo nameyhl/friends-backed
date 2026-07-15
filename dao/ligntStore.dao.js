@@ -47,9 +47,9 @@ class LightStoreDao extends BaseModel {
   }
 
   // 获取通过circleMapId获取点亮商铺
-  async getLightStoreByCircleMapId(circleMapId) {
+  async getLightStoreByCircleMapId(data) {
     try {
-      return await this.findByParams({ circleMapId });
+      return await this.queryViewPaginate("light_info_view", data);
     } catch (error) {
       // 记录错误日志
       throw error;

@@ -122,7 +122,10 @@ class BaseModel {
    */
 
   async update(id, data) {
-    data.updatedAt = formatDate();
+    data.updatedAt = new Date()
+      .toLocaleString()
+      .replace(/\//g, "-")
+      .replace("T", " ");
     const keys = Object.keys(data);
     const values = Object.values(data);
     const setClause = keys.map(key => `${key} = ?`).join(",");
@@ -212,6 +215,7 @@ class BaseModel {
     const offset = (page - 1) * size;
     // 添加isDelete=0条件
     let whereClause = "";
+    let values = Object.values(restParams);
     if (restParams) {
       whereClause = Object.keys(restParams)
         .map(key => `${key} = ?`)
@@ -227,7 +231,7 @@ class BaseModel {
       sql += ` ORDER BY createdAt DESC LIMIT ${offset}, ${size}`;
     }
 
-    return await db.getAll(sql, restParams);
+    return await db.getAll(sql, values);
   }
 
   /**

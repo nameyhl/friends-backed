@@ -27,17 +27,22 @@ class LightStoreService {
         photos: lightStore.photos,
         tags: lightStore.tags,
         comment: lightStore.comment,
-        creatorId: lightStore.creatorId
+        creatorId: lightStore.creatorId,
+        circleMapId: lightStore.circleMapId
       };
       let userList = [];
       let partnerList = lightStore.partner.split(",");
 
       partnerList.map(item => {
-        userList.push({
+        let obj = {
           id: uuidv4(),
           userId: item,
           storeId: storeInfo.id
-        });
+        };
+        if (item == lightStore.creatorId) {
+          obj.rating = lightStore.recommendIndex;
+        }
+        userList.push(obj);
       });
 
       await this.lightStoreDao.createTransaction(async connection => {
@@ -57,9 +62,27 @@ class LightStoreService {
   }
 
   // 获取通过circleMapId获取点亮商铺
-  async getLightStoreByCircleMapId(circleMapId) {
+  async getLightStoreByCircleMapId(data) {
     try {
-      return await this.lightStoreDao.getLightStoreByCircleMapId(circleMapId);
+      return await this.lightStoreDao.getLightStoreByCircleMapId(data);
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
+
+  async getRecommendIndex(storeId) {
+    try {
+      return await this.userRatingStoreDao.getRecommendIndex(storeId);
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
+
+  async updateRating(data) {
+    try {
+      await this.userRatingStoreDao.updateRating(data);
     } catch (error) {
       // 记录错误日志
       throw error;
