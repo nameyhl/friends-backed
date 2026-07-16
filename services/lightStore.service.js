@@ -83,6 +83,9 @@ class LightStoreService {
   async updateRating(data) {
     try {
       await this.userRatingStoreDao.updateRating(data);
+      // 获取最新的store信息
+      let storeInfo = await this.lightStoreDao.getLightStoreById(data.storeId);
+      return storeInfo;
     } catch (error) {
       // 记录错误日志
       throw error;

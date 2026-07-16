@@ -55,7 +55,7 @@ class LightStoreController {
     try {
       const data = req.body;
       const result = await this.lightStoreService.updateRating(data);
-      new Response(res).success(null);
+      new Response(res).success(result[0]);
     } catch (error) {
       logger.error("更新用户评分失败", error);
       new Response(res).error(error);

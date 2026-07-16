@@ -55,6 +55,16 @@ class LightStoreDao extends BaseModel {
       throw error;
     }
   }
+
+  // 获取通过storeId获取点亮商铺
+  async getLightStoreById(storeId) {
+    try {
+      return await this.queryView("light_info_view", { id: storeId });
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 
 export default LightStoreDao;
