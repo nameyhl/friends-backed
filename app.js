@@ -29,7 +29,7 @@ dotenv.config({ path: envPath });
   app.use(cors.default());
   app.use(express.default.json());
   app.use(express.default.urlencoded({ extended: true }));
-  
+
   // 静态文件服务 - 提供上传文件的访问
   const uploadDir = resolve(__dirname, process.env.UPLOAD_DIR || "./uploads");
   app.use("/uploads", express.default.static(uploadDir));
@@ -40,14 +40,17 @@ dotenv.config({ path: envPath });
   });
   app.use("/api", appRoute);
 
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`当前环境: ${env}`);
     console.log(`所有环境变量:`, {
       NODE_ENV: process.env.NODE_ENV,
       PORT: process.env.PORT
-      // 添加其他你想查看的变量
     });
 
     logger.logInfo(`Server is running on port ${port}`);
   });
+
+  const ChatSocket = (await import("./sockets/chat.socket.js")).default;
+  new ChatSocket(server);
+  logger.logInfo(`WebSocket server initialized`);
 })();
