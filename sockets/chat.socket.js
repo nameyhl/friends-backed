@@ -1,5 +1,5 @@
-import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import { WebSocketServer } from "ws";
 import LoggerConfig from "../configs/logger.config.js";
 
 const logger = new LoggerConfig();
@@ -7,123 +7,280 @@ const SECRET_KEY = process.env.SECRET_KEY;
 
 class ChatSocket {
   constructor(server) {
-    this.io = new Server(server, {
-      cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
+    this.wss = new WebSocketServer({ server });
+    this.rooms = new Map();
+
+    this.wss.on("connection", (ws, req) => {
+      const urlParts = req.url.split("?");
+      const path = urlParts[0];
+      const queryString = urlParts[1] || "";
+      const queryParams = new URLSearchParams(queryString);
+
+      const circleId = path.slice(1);
+      const token = queryParams.get("token");
+
+      if (!circleId) {
+        logger.logWarn("WebSocket连接失败: 未提供圈子ID");
+        ws.close(4001, "未提供圈子ID");
+        return;
+      }
+
+      if (!token) {
+        logger.logWarn(`圈子 ${circleId} 连接失败: 未提供token`);
+        ws.close(4001, "未提供token");
+        return;
+      }
+
+      let decoded;
+      try {
+        decoded = jwt.verify(token, SECRET_KEY);
+      } catch (error) {
+        logger.logWarn(
+          `圈子 ${circleId} 连接失败: token无效 - ${error.message}`
+        );
+        ws.close(4001, "token无效");
+        return;
+      }
+
+      const clientId =
+        Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+
+      if (!this.rooms.has(circleId)) {
+        this.rooms.set(circleId, {
+          clients: new Map(),
+          users: new Map(),
+          created: new Date().toISOString()
+        });
+        logger.logInfo(`创建新圈子: ${circleId}`);
+      }
+
+      const room = this.rooms.get(circleId);
+
+      ws.circleId = circleId;
+      ws.username = decoded.username;
+      ws.nickname = decoded?.nickname || decoded.username;
+      ws.id = decoded.id;
+
+      room.clients.set(ws, {
+        id: clientId,
+        username: decoded.username,
+        nickname: decoded?.nickname || decoded.username,
+        circleId: circleId,
+        connectedAt: new Date().toISOString(),
+        sendTime: new Date().toISOString()
+      });
+      room.users.set(ws, decoded.username);
+
+      logger.logInfo(
+        `圈子 ${circleId} 新连接: ${decoded.username}, 当前人数: ${room.clients.size}`
+      );
+
+      this.send(ws, {
+        type: "connected",
+        message: "连接成功",
+        circleId: circleId,
+        username: decoded.username,
+        nickname: decoded?.nickname || decoded.username,
+        userCount: room.clients.size,
+        timestamp: new Date().toISOString()
+      });
+
+      this.broadcastSystem(
+        circleId,
+        `${decoded?.nickname || decoded.username} 加入了聊天`
+      );
+      this.updateUserList(circleId);
+
+      ws.on("message", data => {
+        try {
+          const message = JSON.parse(data);
+          const currentCircleId = ws.circleId;
+          const room = this.rooms.get(currentCircleId);
+
+          if (!room) {
+            this.send(ws, {
+              type: "error",
+              content: "圈子不存在",
+              timestamp: new Date().toISOString()
+            });
+            return;
+          }
+
+          switch (message.type) {
+            case "message":
+              const content = message.content?.trim();
+              if (!content) return;
+
+              const chatMessage = {
+                type: "message",
+                id: Date.now().toString(),
+                userId: ws.id,
+                username: ws.username,
+                nickname: ws.nickname,
+                content: content,
+                circleId: currentCircleId,
+                timestamp: new Date().toISOString()
+              };
+
+              this.broadcastAll(currentCircleId, chatMessage);
+              logger.logInfo(
+                `圈子 ${currentCircleId} [${ws.nickname}] ${content.substring(
+                  0,
+                  30
+                )}...`
+              );
+              break;
+
+            case "typing":
+              this.broadcast(
+                currentCircleId,
+                {
+                  type: "typing",
+                  username: ws.username,
+                  nickname: ws.nickname,
+                  isTyping: message.isTyping || false,
+                  circleId: currentCircleId,
+                  timestamp: new Date().toISOString()
+                },
+                ws
+              );
+              break;
+
+            case "ping":
+              this.send(ws, {
+                type: "pong",
+                circleId: currentCircleId,
+                timestamp: new Date().toISOString()
+              });
+              break;
+
+            default:
+              logger.logWarn(
+                `圈子 ${currentCircleId} 未知消息类型: ${message.type}`
+              );
+          }
+        } catch (error) {
+          logger.logError("消息解析错误:", error);
+          this.send(ws, {
+            type: "error",
+            content: "消息格式错误",
+            timestamp: new Date().toISOString()
+          });
+        }
+      });
+
+      ws.on("close", (code, reason) => {
+        const circleId = ws.circleId;
+        const room = this.rooms.get(circleId);
+
+        if (room) {
+          const clientInfo = room.clients.get(ws);
+          const username = room.users.get(ws);
+
+          if (username) {
+            this.broadcastSystem(
+              circleId,
+              `${ws?.nickname || ws.username} 离开了聊天`
+            );
+            room.users.delete(ws);
+            this.updateUserList(circleId);
+            logger.logInfo(`圈子 ${circleId} 用户 ${username} 断开连接`);
+          }
+
+          if (clientInfo) {
+            room.clients.delete(ws);
+            logger.logInfo(
+              `圈子 ${circleId} 客户端 ${clientInfo.id} 断开连接, 剩余人数: ${room.clients.size}`
+            );
+          }
+
+          if (room.clients.size === 0) {
+            setTimeout(() => {
+              if (room.clients.size === 0) {
+                this.rooms.delete(circleId);
+                logger.logInfo(`清理空圈子: ${circleId}`);
+              }
+            }, 5000);
+          }
+        }
+      });
+
+      ws.on("error", error => {
+        logger.logError(`圈子 ${ws.circleId} WebSocket错误:`, error);
+      });
+    });
+
+    setInterval(() => {
+      for (const [circleId, room] of this.rooms) {
+        if (room.clients.size === 0) {
+          this.rooms.delete(circleId);
+          logger.logInfo(`定时清理空圈子: ${circleId}`);
+        }
+      }
+    }, 5 * 60 * 1000);
+  }
+
+  send(ws, message) {
+    if (ws.readyState === ws.OPEN) {
+      ws.send(JSON.stringify(message));
+    }
+  }
+
+  broadcast(circleId, message, sender) {
+    const room = this.rooms.get(circleId);
+    if (!room) return;
+
+    const data = JSON.stringify(message);
+    room.clients.forEach((clientInfo, ws) => {
+      if (ws !== sender && ws.readyState === ws.OPEN) {
+        ws.send(data);
       }
     });
-
-    this.setupHandlers();
   }
 
-  setupHandlers() {
-    this.io.on("connection", (socket) => {
-      logger.logInfo(`WebSocket 连接建立: ${socket.id}`);
+  broadcastAll(circleId, message) {
+    const room = this.rooms.get(circleId);
+    if (!room) return;
 
-      socket.on("authenticate", async (data) => {
-        try {
-          const { token } = data;
-          if (!token) {
-            socket.emit("auth_error", { message: "未提供token" });
-            socket.disconnect();
-            return;
-          }
-
-          const decoded = jwt.verify(token, SECRET_KEY);
-          socket.userId = decoded.id;
-          socket.username = decoded.username;
-
-          logger.logInfo(`用户 ${decoded.username} 认证成功，socketId: ${socket.id}`);
-          socket.emit("auth_success", { userId: decoded.id, username: decoded.username });
-        } catch (error) {
-          logger.logError(`认证失败: ${error.message}`);
-          socket.emit("auth_error", { message: "token无效" });
-          socket.disconnect();
-        }
-      });
-
-      socket.on("join_circle", (data) => {
-        try {
-          if (!socket.userId) {
-            socket.emit("error", { message: "请先认证" });
-            return;
-          }
-
-          const { circleId } = data;
-          if (!circleId) {
-            socket.emit("error", { message: "circleId不能为空" });
-            return;
-          }
-
-          socket.join(circleId);
-          logger.logInfo(`用户 ${socket.username} 加入圈子: ${circleId}`);
-          socket.emit("join_success", { circleId });
-        } catch (error) {
-          logger.logError(`加入圈子失败: ${error.message}`);
-          socket.emit("error", { message: error.message });
-        }
-      });
-
-      socket.on("leave_circle", (data) => {
-        try {
-          if (!socket.userId) {
-            socket.emit("error", { message: "请先认证" });
-            return;
-          }
-
-          const { circleId } = data;
-          if (!circleId) {
-            socket.emit("error", { message: "circleId不能为空" });
-            return;
-          }
-
-          socket.leave(circleId);
-          logger.logInfo(`用户 ${socket.username} 离开圈子: ${circleId}`);
-          socket.emit("leave_success", { circleId });
-        } catch (error) {
-          logger.logError(`离开圈子失败: ${error.message}`);
-          socket.emit("error", { message: error.message });
-        }
-      });
-
-      socket.on("send_message", (data) => {
-        try {
-          if (!socket.userId) {
-            socket.emit("error", { message: "请先认证" });
-            return;
-          }
-
-          const { circleId, content } = data;
-          if (!circleId || !content) {
-            socket.emit("error", { message: "circleId和content不能为空" });
-            return;
-          }
-
-          const message = {
-            circleId,
-            userId: socket.userId,
-            username: socket.username,
-            content,
-            timestamp: new Date().toISOString()
-          };
-
-          this.io.to(circleId).emit("receive_message", message);
-          logger.logInfo(`用户 ${socket.username} 在圈子 ${circleId} 发送消息: ${content}`);
-        } catch (error) {
-          logger.logError(`发送消息失败: ${error.message}`);
-          socket.emit("error", { message: error.message });
-        }
-      });
-
-      socket.on("disconnect", () => {
-        logger.logInfo(`WebSocket 连接断开: ${socket.id}`);
-      });
+    const data = JSON.stringify(message);
+    room.clients.forEach((clientInfo, ws) => {
+      if (ws.readyState === ws.OPEN) {
+        ws.send(data);
+      }
     });
   }
 
-  getIO() {
-    return this.io;
+  broadcastSystem(circleId, content) {
+    this.broadcastAll(circleId, {
+      type: "system",
+      content: content,
+      circleId: circleId,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  updateUserList(circleId) {
+    const room = this.rooms.get(circleId);
+    if (!room) return;
+
+    const userList = Array.from(room.users.entries()).map(([ws, username]) => ({
+      username: username,
+      nickname: room.clients.get(ws)?.nickname || username
+    }));
+
+    this.broadcastAll(circleId, {
+      type: "userList",
+      users: userList,
+      circleId: circleId,
+      count: userList.length,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  closeAll() {
+    this.wss.clients.forEach(ws => {
+      ws.close(1000, "服务器正在关闭");
+    });
   }
 }
 

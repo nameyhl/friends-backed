@@ -97,6 +97,7 @@ class UserService {
       // 对密码进行加密
       const hashedPassword = await this.hashPassword(user.password);
       user.password = hashedPassword;
+      user.nickname = `friends-${new Date().getTime()}`;
       await this.userModel.createUser(user);
     } catch (error) {
       // 记录错误日志
