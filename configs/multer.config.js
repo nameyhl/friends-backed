@@ -28,16 +28,21 @@ export const avatarMulter = multer.diskStorage({
     // 2、获取userId
     const userId = req.user.id;
     const avatarDir = `${uploadDir}/avatar/${userId}`;
-    // 2、如果不存在，创建它
+    // 3、是否上传过头像，如果不存在，创建它
     if (!fs.existsSync(avatarDir)) {
       fs.mkdirSync(avatarDir, { recursive: true });
     }
-    // 3、返回avatarDir
+
+    // 将路径名复制给req.avatar
+    req.avatar = avatarDir;
+    // 4、返回avatarDir
     cb(null, avatarDir); //确保存在这个文件夹
   },
   filename: (req, file, cb) => {
     console.log("destination called, file:", file);
-    const filename = file.fieldname + "-" + Date.now() + file.originalname;
+    const filename = `${Date.now()}-${req.user.username}-${file.originalname}`;
+    // 将文件名添加到路径名之后
+    req.avatar += `/${filename}`;
     cb(null, filename);
   }
 });

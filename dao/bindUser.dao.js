@@ -58,12 +58,21 @@ class BindUserDao extends BaseModel {
    * @returns 删除结果
    */
   async unBindUser(id) {
-    return await this.delete(id);
+    return await this.delete({id});
   }
 
   async unBindByCircleId(circleId, connection = null) {
     const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE circleId = ?`;
     return await this.executeSql(sql, [circleId], connection);
+  }
+
+  /**
+   * 解绑用户
+   * @param {*} data 解绑用户数据
+   * @returns 解绑结果
+   */
+  async userUnbindCircle(data) {
+    return await this.delete(data);
   }
 }
 

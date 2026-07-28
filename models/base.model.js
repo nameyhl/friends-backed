@@ -148,10 +148,15 @@ class BaseModel {
    * @param {*} id 记录ID
    * @returns 删除结果
    */
-  async delete(id) {
+  async delete(data) {
     // 通过修改isDelete参数来实现逻辑删除
-    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE id = ?`;
-    return await db.execute(sql, [id]);
+    // 1、修改的记录查询参数
+    let values = Object.values(data);
+    let whereClause = Object.keys(data).map(key => `${key} = ?`).join(" AND ") + " AND isDelete = 0";
+    const sql = `UPDATE ${this.tableName} SET isDelete = 1 WHERE ${whereClause}`;
+    console.log(sql,values);
+    
+    return await db.execute(sql, values);
   }
 
   /**

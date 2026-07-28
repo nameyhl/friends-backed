@@ -41,6 +41,17 @@ class BindUserController {
     const result = await this.bindUserService.getCircleUserList(circleId);
     return new Response(res).success(result);
   }
+  /**
+   * 解绑用户
+   * @param {*} req 请求
+   * @param {*} res 响应
+   * @returns
+   */
+  async userUnbindCircle(req, res) {
+    const { id } = req.params;
+    const result = await this.bindUserService.userUnbindCircle({ id });
+    return new Response(res).success(result); 
+  }
 }
 
 export default BindUserController;

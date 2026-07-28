@@ -78,6 +78,14 @@ class BindUserService {
   async getCircleUserList(circleId) {
     return await this.bindUserDao.getCircleUserList(circleId);
   }
+  /**
+   * 解绑用户
+   * @param {*} data 解绑用户数据
+   * @returns 解绑结果
+   */
+  async userUnbindCircle(data) {
+    return await this.bindUserDao.userUnbindCircle(data);
+  }
 }
 
 export default BindUserService;

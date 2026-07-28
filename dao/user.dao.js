@@ -33,6 +33,14 @@ class UserModel extends BaseModel {
       throw error;
     }
   }
+  async getUserById(id){
+    try{
+      return await this.getOne({ id });
+    }catch(error){
+      // 抛出错误，让调用者处理
+      throw error;
+    }
+  }
 
   /**
    * 创建用户
@@ -85,7 +93,7 @@ class UserModel extends BaseModel {
     let id = user.id;
     delete user.id;
     try {
-      await this.update(id, user);
+     return  await this.update(id, user);
     } catch (error) {
       throw error;
     }

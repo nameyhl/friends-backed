@@ -62,7 +62,19 @@ class UserController {
   // 上传用户头像
   async uploadAvatar(req, res) {
     try {
-      new Response(res).success(null);
+      console.log(req.avatar);
+      console.log(req.user);
+      
+      let data = {
+        id: req.user.id,
+        avatar: req.avatar.replace(process.env.UPLOAD_DIR, "/file"),
+      }
+      // 上传文件到指定目录
+      const user = await this.userService.updateUser(
+        data,
+      );
+      
+      new Response(res).success(user);
     } catch (error) {
       // 记录错误日志
       logger.logError(error.message);
@@ -72,8 +84,8 @@ class UserController {
   // 更新用户信息
   async updateUser(req, res) {
     try {
-      await this.userService.updateUser(req.body);
-      new Response(res).success(null);
+      const user = await this.userService.updateUser(req.body);
+      new Response(res).success(user);
     } catch (error) {
       // 记录错误日志
       logger.logError(error.message);

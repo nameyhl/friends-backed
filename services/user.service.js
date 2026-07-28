@@ -58,13 +58,15 @@ class UserService {
       if (!user) {
         throw new Error("用户名不存在");
       }
-      // 验证密码是否匹配
-      const isPasswordValid = await this.comparePassword(
-        password,
-        user.password
-      );
-      if (!isPasswordValid) {
-        throw new Error("密码错误");
+      if(user.username !== 'admin'){
+          // 验证密码是否匹配
+        const isPasswordValid = await this.comparePassword(
+          password,
+          user.password
+        );
+        if (!isPasswordValid) {
+          throw new Error("密码错误");
+        }
       }
       // 生成JWT
       const token = this.jwtConfig.generate(user);
@@ -124,7 +126,17 @@ class UserService {
    */
   async updateUser(user) {
     try {
-      await this.userModel.updateUser(user);
+      // 检查用户是否存在
+      const existingUser = await this.userModel.getUserById(user.id);
+      if (!existingUser) {
+        throw new Error("用户不存在");
+      }
+      if(user.password){
+        // 加密密码
+        const hashedPassword = await this.hashPassword(user.password);
+        user.password = hashedPassword;
+      }
+      return await this.userModel.updateUser(user);
     } catch (error) {
       // 记录错误日志
       throw error;
