@@ -11,7 +11,7 @@
  Target Server Version : 80040 (8.0.40)
  File Encoding         : 65001
 
- Date: 15/07/2026 17:58:35
+ Date: 28/07/2026 17:58:27
 */
 
 SET NAMES utf8mb4;
@@ -39,6 +39,7 @@ CREATE TABLE `circle`  (
 -- ----------------------------
 INSERT INTO `circle` VALUES ('3b058910-976c-4e4f-bb5a-f2fb26f49f11', 'test-admin', '大体功能实现，现在测试整个流程', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-13 16:46:49', '2026-07-13 16:46:49', 0);
 INSERT INTO `circle` VALUES ('548dc7cb-3644-4a11-8ef9-48880598dcc2', '121231231313', '', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-13 17:40:19', '2026-07-13 17:40:19', 1);
+INSERT INTO `circle` VALUES ('80e5f1b5-d39e-4822-b827-7641329e373f', 'test-admin2', '1234567', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-27 15:05:53', '2026-07-27 15:05:53', 0);
 
 -- ----------------------------
 -- Table structure for circle_map
@@ -93,6 +94,7 @@ CREATE TABLE `files`  (
 INSERT INTO `files` VALUES ('1783935670440', '1783935651255', 1, NULL, '2026-07-02 00:00:00', '2026-07-13 17:41:10', '/file/1783935651255/file-17839356703762.png', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
 INSERT INTO `files` VALUES ('1783935677271', '1783935654062', 1, NULL, '2026-07-25 00:00:00', '2026-07-13 17:41:17', '/file/1783935654062/file-17839356771571.jpg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
 INSERT INTO `files` VALUES ('1783935677770', '1783935654062', 1, NULL, '2026-07-25 00:00:00', '2026-07-13 17:41:17', '/file/1783935654062/file-17839356777591.jpg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
+INSERT INTO `files` VALUES ('1785230993043', '1784010099546', 0, NULL, '2026-07-28 17:29:52', '2026-07-28 17:29:53', '/file/1784010099546/file-1785230993039å¤´å.jpeg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '111');
 
 -- ----------------------------
 -- Table structure for light_store
@@ -133,6 +135,7 @@ CREATE TABLE `user`  (
   `username` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户名',
   `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户密码',
   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '用户邮箱',
+  `phone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '电话号码',
   `nickname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '用户昵称',
   `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '投降',
   `bio` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '个人简介',
@@ -146,9 +149,9 @@ CREATE TABLE `user`  (
 -- ----------------------------
 -- Records of user
 -- ----------------------------
-INSERT INTO `user` VALUES ('7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 'admin', '$2b$10$/d8uiA6.Upca5CoO3lWRpe7uCPeGakIXhREb7/NLSRcvU1zO896XG', NULL, '超级管理员', NULL, NULL, NULL, NULL, 0, 1);
-INSERT INTO `user` VALUES ('d240da31-aa0f-45cc-bebf-c66468120cd9', 'user1', '$2b$10$T6V5GkwkwELMwp5GUEUza.uC2KmJ6wu1s56GG5HkQed6jo5KUk9dm', NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
-INSERT INTO `user` VALUES ('eaf8df30-eeaf-477a-9d73-f4d02be1373a', 'user2', '$2b$10$cx1slRFhT3HgfbINrfFiwuC3X3xdj5VqSdv3v4WGBPOIajaSwwfYq', NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
+INSERT INTO `user` VALUES ('7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 'admin', '$2b$10$/d8uiA6.Upca5CoO3lWRpe7uCPeGakIXhREb7/NLSRcvU1zO896XG', '111', '11111', '超级管理员', NULL, NULL, NULL, '2026-07-28 17:57:09', 0, 1);
+INSERT INTO `user` VALUES ('d240da31-aa0f-45cc-bebf-c66468120cd9', 'user1', '$2b$10$T6V5GkwkwELMwp5GUEUza.uC2KmJ6wu1s56GG5HkQed6jo5KUk9dm', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
+INSERT INTO `user` VALUES ('eaf8df30-eeaf-477a-9d73-f4d02be1373a', 'user2', '$2b$10$cx1slRFhT3HgfbINrfFiwuC3X3xdj5VqSdv3v4WGBPOIajaSwwfYq', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
 
 -- ----------------------------
 -- Table structure for user_circle
@@ -171,8 +174,10 @@ CREATE TABLE `user_circle`  (
 -- ----------------------------
 -- Records of user_circle
 -- ----------------------------
+INSERT INTO `user_circle` VALUES ('183521e5-4419-4bda-9a4c-68a651a5aaf5', 'd240da31-aa0f-45cc-bebf-c66468120cd9', '80e5f1b5-d39e-4822-b827-7641329e373f', 1, '2026-07-27 16:17:18', '2026-07-27 16:17:18');
 INSERT INTO `user_circle` VALUES ('2cbe53c5-5aee-45c9-a751-0c2441a389bc', 'd240da31-aa0f-45cc-bebf-c66468120cd9', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
 INSERT INTO `user_circle` VALUES ('2e95a23d-bb23-4b3f-a326-37dd90932e46', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '548dc7cb-3644-4a11-8ef9-48880598dcc2', 1, '2026-07-13 17:40:30', '2026-07-13 17:40:30');
+INSERT INTO `user_circle` VALUES ('35996c55-37f0-4208-ae95-f5521776aedf', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '80e5f1b5-d39e-4822-b827-7641329e373f', 0, '2026-07-27 15:06:17', '2026-07-27 15:06:17');
 INSERT INTO `user_circle` VALUES ('be0786c2-431e-468c-9c1e-1dc79a3fc3dc', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
 INSERT INTO `user_circle` VALUES ('c411d25d-be14-4c48-9e9b-eea90c2a2b49', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
 
@@ -197,7 +202,7 @@ CREATE TABLE `user_store_rating`  (
 INSERT INTO `user_store_rating` VALUES ('028969d2-d33e-494e-b24a-85a867208838', 'd240da31-aa0f-45cc-bebf-c66468120cd9', NULL, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
 INSERT INTO `user_store_rating` VALUES ('5d9342b5-f41d-4d32-8808-803afe85c80f', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 4, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
 INSERT INTO `user_store_rating` VALUES ('6dd9d8b1-ada0-4578-ae57-79279ad874ca', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', NULL, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
-INSERT INTO `user_store_rating` VALUES ('88825701-7b78-44ba-9e5b-3ebf51c3bc5a', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', NULL, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
+INSERT INTO `user_store_rating` VALUES ('88825701-7b78-44ba-9e5b-3ebf51c3bc5a', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 2, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
 INSERT INTO `user_store_rating` VALUES ('9b8889d1-6c89-4cab-853c-eed0737397d2', 'd240da31-aa0f-45cc-bebf-c66468120cd9', NULL, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
 INSERT INTO `user_store_rating` VALUES ('d671cef7-3670-4ef8-bd93-625be10e6279', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', NULL, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
 

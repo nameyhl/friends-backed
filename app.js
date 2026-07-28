@@ -47,10 +47,10 @@ dotenv.config({ path: envPath });
       PORT: process.env.PORT
     });
 
-    logger.logInfo(`Server is running on port ${port}`);
+    logger.logInfo(`服务已启动，监听端口: ${port}`);
   });
 
   const ChatSocket = (await import("./sockets/chat.socket.js")).default;
   new ChatSocket(server);
-  logger.logInfo(`WebSocket server initialized`);
+  logger.logInfo(`WebSocket服务已启动，监听端口: ${port}`);
 })();

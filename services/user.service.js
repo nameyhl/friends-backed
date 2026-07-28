@@ -117,6 +117,19 @@ class UserService {
       throw error;
     }
   }
+  /**
+   * 更新用户信息
+   * @param {*} user 用户对象
+   * @returns 更新后的用户对象
+   */
+  async updateUser(user) {
+    try {
+      await this.userModel.updateUser(user);
+    } catch (error) {
+      // 记录错误日志
+      throw error;
+    }
+  }
 }
 
 export default UserService;

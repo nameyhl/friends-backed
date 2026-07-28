@@ -46,15 +46,15 @@ class LoggerConfig {
       location = `${c.blue}${fileName}:${line}:${column}${c.reset}`;
     }
 
-    this.error(`[${time}] : ${c.red}[error] ${message}${c.reset}`);
+    this.error(`[${time}] : ${c.red}[error] ${c.reset} ${message}`);
     if (location) {
-      this.error(`[${time}] : ${c.gray}位置: ${location}${c.reset}`);
+      this.error(`[${time}] : ${c.gray} ${c.reset} 位置: ${location}`);
     }
     if (stackLines.length > 0) {
-      this.error(`[${time}] : ${c.gray}调用栈:${c.reset}`);
+      this.error(`[${time}] : ${c.gray} ${c.reset} 调用栈:`);
       stackLines.forEach((line, index) => {
         if (index < 5) {
-          this.error(`[${time}] : ${c.gray}  ${line.trim()}${c.reset}`);
+          this.error(`[${time}] : ${c.gray} ${c.reset}  ${line.trim()}`);
         }
       });
     }
@@ -65,7 +65,7 @@ class LoggerConfig {
    */
   logWarn(message) {
     let time = new Date().toLocaleString().replaceAll("/", "-");
-    this.warn(`[${time}] : ${c.yellow}[warn] ${message}${c.reset}`);
+    this.warn(`[${time}] : ${c.yellow}[warn] ${c.reset} ${message}`);
   }
   /**
    * 记录信息日志
@@ -73,7 +73,7 @@ class LoggerConfig {
    */
   logInfo(message) {
     let time = new Date().toLocaleString().replaceAll("/", "-");
-    this.log(`[${time}] : ${c.green}[info] ${message}${c.reset}`);
+    this.log(`[${time}] : ${c.green}[info] ${c.reset} ${message}`);
   }
 }
 export default LoggerConfig;

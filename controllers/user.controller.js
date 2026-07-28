@@ -58,5 +58,27 @@ class UserController {
       new Response(res).error(error.message);
     }
   }
+
+  // 上传用户头像
+  async uploadAvatar(req, res) {
+    try {
+      new Response(res).success(null);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
+  // 更新用户信息
+  async updateUser(req, res) {
+    try {
+      await this.userService.updateUser(req.body);
+      new Response(res).success(null);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 export default UserController;

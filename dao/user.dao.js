@@ -76,6 +76,20 @@ class UserModel extends BaseModel {
       throw error;
     }
   }
+  /**
+   * 更新用户信息
+   * @param {*} user 用户对象
+   * @returns 更新后的用户对象
+   */
+  async updateUser(user) {
+    let id = user.id;
+    delete user.id;
+    try {
+      await this.update(id, user);
+    } catch (error) {
+      throw error;
+    }
+  }
 }
 
 export default UserModel;

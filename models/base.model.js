@@ -122,10 +122,13 @@ class BaseModel {
    */
 
   async update(id, data) {
-    data.updatedAt = new Date()
-      .toLocaleString()
-      .replace(/\//g, "-")
-      .replace("T", " ");
+    data = {
+      updatedAt: new Date()
+        .toLocaleString()
+        .replace(/\//g, "-")
+        .replace("T", " "),
+      ...data
+    };
     const keys = Object.keys(data);
     const values = Object.values(data);
     const setClause = keys.map(key => `${key} = ?`).join(",");
