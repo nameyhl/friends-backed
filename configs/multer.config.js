@@ -15,7 +15,6 @@ export const multerStorage = multer.diskStorage({
     cb(null, circleMapDir); //确保存在这个文件夹
   },
   filename: (req, file, cb) => {
-    console.log("destination called, file:", file);
     const filename = file.fieldname + "-" + Date.now() + file.originalname;
     cb(null, filename);
   }
@@ -39,7 +38,6 @@ export const avatarMulter = multer.diskStorage({
     cb(null, avatarDir); //确保存在这个文件夹
   },
   filename: (req, file, cb) => {
-    console.log("destination called, file:", file);
     const filename = `${Date.now()}-${req.user.username}-${file.originalname}`;
     // 将文件名添加到路径名之后
     req.avatar += `/${filename}`;

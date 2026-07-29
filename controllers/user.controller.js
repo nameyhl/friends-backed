@@ -62,18 +62,13 @@ class UserController {
   // 上传用户头像
   async uploadAvatar(req, res) {
     try {
-      console.log(req.avatar);
-      console.log(req.user);
-      
       let data = {
         id: req.user.id,
-        avatar: req.avatar.replace(process.env.UPLOAD_DIR, "/file"),
-      }
+        avatar: req.avatar.replace(process.env.UPLOAD_DIR, "/file")
+      };
       // 上传文件到指定目录
-      const user = await this.userService.updateUser(
-        data,
-      );
-      
+      const user = await this.userService.updateUser(data);
+
       new Response(res).success(user);
     } catch (error) {
       // 记录错误日志
