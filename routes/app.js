@@ -5,6 +5,7 @@ import circleRoute from "./circle.route.js";
 import circleMapRoute from "./circleMap.route.js";
 import bindUserRoute from "./bindUser.route.js";
 import lightStoreRoute from "./lightStore.route.js";
+import aiRoute from "./ai.route.js";
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use("/circle", circleRoute);
 router.use("/circleMap", circleMapRoute);
 router.use("/bindUser", bindUserRoute);
 router.use("/store", lightStoreRoute);
+router.use("/aiChat", aiRoute);
 
 export default router;

@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
+
 // 获取当前文件目录（ES模块需要）
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
