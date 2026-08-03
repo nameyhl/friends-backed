@@ -149,5 +149,109 @@ class AiTool {
       throw new Error(`AI服务异常: ${error.message}`);
     }
   }
+
+  /**
+   * 🆕 支持工具调用的流式对话
+   * @param {Array} messages - 完整消息历史
+   * @param {Array} tools - 工具定义列表
+   * @param {Function} onChunk - 流式回调函数
+   * @param {boolean} enableSearch - 是否启用联网搜索
+   * @returns {Object} { content, toolCalls } - 最终结果
+   */
+  async chatWithToolsStream(
+    messages,
+    tools = [],
+    onChunk,
+    enableSearch = false
+  ) {
+    try {
+      const requestBody = {
+        messages: messages,
+        model: process.env.AI_API_MODEL || "qwen3.7-plus",
+        tools: tools,
+        tool_choice: "auto",
+        stream: true
+      };
+
+      if (enableSearch) {
+        requestBody.enable_search = true;
+      }
+
+      const stream = await this.aiClient.chat.completions.create(requestBody);
+
+      let fullContent = "";
+      let toolCalls = [];
+      let toolCallsMap = new Map(); // 用于累积工具调用
+
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta;
+        if (!delta) continue;
+
+        // 处理文本内容
+        if (delta.content) {
+          fullContent += delta.content;
+          if (onChunk) {
+            onChunk(delta.content); // 实时输出
+          }
+        }
+
+        // 处理工具调用
+        if (delta.tool_calls) {
+          for (const toolCall of delta.tool_calls) {
+            const index = toolCall.index;
+
+            if (!toolCallsMap.has(index)) {
+              toolCallsMap.set(index, {
+                id: toolCall.id || "",
+                type: toolCall.type || "function",
+                function: {
+                  name: "",
+                  arguments: ""
+                }
+              });
+            }
+
+            const existing = toolCallsMap.get(index);
+
+            // 累积工具ID
+            if (toolCall.id) {
+              existing.id = toolCall.id;
+            }
+
+            // 累积函数名
+            if (toolCall.function?.name) {
+              existing.function.name += toolCall.function.name;
+            }
+
+            // 累积参数（可能分多个chunk）
+            if (toolCall.function?.arguments) {
+              existing.function.arguments += toolCall.function.arguments;
+            }
+          }
+        }
+      }
+
+      // 转换Map为数组
+      toolCalls = Array.from(toolCallsMap.values());
+
+      // 如果有工具调用但onChunk还没输出完，补全提示
+      if (toolCalls.length > 0 && onChunk) {
+        // 可以在这里添加提示
+      }
+
+      return {
+        content: fullContent || null,
+        toolCalls: toolCalls.length > 0 ? toolCalls : null,
+        message: {
+          role: "assistant",
+          content: fullContent || null,
+          tool_calls: toolCalls.length > 0 ? toolCalls : undefined
+        }
+      };
+    } catch (error) {
+      console.error("AI流式工具调用失败:", error);
+      throw new Error(`AI服务异常: ${error.message}`);
+    }
+  }
 }
 export default AiTool;

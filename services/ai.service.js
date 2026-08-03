@@ -1,5 +1,7 @@
 import aiTool from "../utils/aiTool.js";
 
+import AgentStream from "../utils/agent.js";
+
 /**
  * 用于处理AI聊天相关的服务
  * @class
@@ -8,7 +10,11 @@ import aiTool from "../utils/aiTool.js";
  */
 class AiService {
   constructor() {
-    this.aiTool = new aiTool();
+    this.aiTool = new AgentStream({
+      aiTool: new aiTool(),
+      maxIterations: 5,
+      temperature: 0.3
+    });
   }
   /**
    * @function chatWithAI
@@ -37,7 +43,7 @@ class AiService {
     res.setHeader("Connection", "keep-alive");
 
     try {
-      await this.aiTool.chatWithAIStream(userMessage, chunk => {
+      await this.aiTool.runStream(userMessage, chunk => {
         res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
       });
       res.write("data: [DONE]\n\n");

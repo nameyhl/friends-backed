@@ -5,65 +5,83 @@ import {
 
 import AiTool from "./aiTool.js";
 
-class Agent {
-  constructor(option) {
-    this.aiTool = option.aiTool;
-    this.model = option.model || process.env.AI_API_MODEL || "qwen3.7-plus";
-    this.maxIterations = option.maxIterations || 10;
-    this.temperature = option.temperature || 0.3;
-    this.history = []; // 对话历史
-    this.toolDefinitions = option.toolDefinitions || toolDefinitions;
+// ============ 流式Agent类 ============
+class AgentStream {
+  constructor(config = {}) {
+    this.aiTool = config.aiTool || new AiTool();
+    this.model = config.model || process.env.AI_API_MODEL || "qwen3.7-plus";
+    this.maxIterations = config.maxIterations || 10;
+    this.temperature = config.temperature || 0.3;
+    this.history = [];
+    this.toolDefinitions = toolDefinitions;
     this.systemPrompt =
-      option.systemPrompt ||
-      "你是一个智能助手，可以调用工具来帮助用户完成任务。" +
-        "当用户提出需求时，请分析需要调用哪个工具，" +
-        "如果不需要工具，直接回答用户的问题。";
-
-    // 工具名称到实现函数的映射
-    this.toolMap = option.toolMap || toolImplementations;
+      config.systemPrompt ||
+      "你是一个智能助手，可以调用工具来帮助用户完成任务。";
+    this.toolMap = toolImplementations;
   }
 
   /**
-   * @function run
-   * @description 运行Agent，处理用户输入并调用工具
+   * 流式运行Agent
    * @param {string} userInput - 用户输入
+   * @param {Function} onChunk - 流式输出回调
    * @param {Object} options - 可选配置
    * @returns {Promise<string>} 最终回复
    */
-  async run(userInput, options = {}) {
-    // 1. 添加用户消息到历史
+  async runStream(userInput, onChunk, options = {}) {
+    // 添加系统提示
+    if (this.history.length === 0 && this.systemPrompt) {
+      this.history.push({
+        role: "system",
+        content: this.systemPrompt
+      });
+    }
+
+    // 添加用户消息
     this.history.push({
       role: "user",
       content: userInput
     });
 
     let iteration = 0;
+    let finalReply = "";
 
     while (iteration < this.maxIterations) {
       iteration++;
-      console.log(`\n🔄 迭代 ${iteration}/${this.maxIterations}`);
 
       try {
-        // 2. 调用AI，传入完整历史
-        const result = await this.aiTool.chatWithTools(
-          this.history, // ✅ 完整历史，包含用户消息
+        // 调用流式AI
+        const result = await this.aiTool.chatWithToolsStream(
+          this.history,
           this.toolDefinitions,
-          options.enableSearch !== false
+          onChunk // 流式回调
         );
 
-        // 3. 将AI的回复添加到历史
-        this.history.push(result.message);
+        // 保存AI回复到历史
+        if (result.message) {
+          this.history.push(result.message);
+        }
 
-        // 4. 如果有工具调用
+        // 检查是否有工具调用
         if (result.toolCalls && result.toolCalls.length > 0) {
+          // 如果有流式输出，先输出提示
+          if (onChunk) {
+            onChunk("\n\n🔧 正在执行工具...\n");
+          }
+
+          // 执行所有工具
           const toolResults = await Promise.all(
             result.toolCalls.map(async toolCall => {
               const funcName = toolCall.function.name;
               const funcArgs = JSON.parse(toolCall.function.arguments);
-              console.log(`🔧 调用工具: ${funcName}`, funcArgs);
 
               if (this.toolMap[funcName]) {
                 const output = await this.toolMap[funcName](funcArgs);
+
+                // 输出工具执行结果（可选）
+                if (onChunk) {
+                  onChunk(`\n📦 工具 ${funcName} 执行完成\n`);
+                }
+
                 return {
                   tool_call_id: toolCall.id,
                   role: "tool",
@@ -79,50 +97,46 @@ class Agent {
             })
           );
 
-          // 5. 将工具结果添加到历史
+          // 将工具结果添加到历史
           this.history.push(...toolResults);
-          continue; // 继续循环
+
+          // 继续循环
+          continue;
         }
 
-        // 6. 没有工具调用，返回最终回复
-        const finalReply = result.content || "抱歉，我没有生成回复。";
-        console.log("✅ 最终回复:", finalReply);
+        // 没有工具调用，返回最终回复
+        finalReply = result.content || "抱歉，我没有生成回复。";
+        this.history = [];
         return finalReply;
       } catch (error) {
         console.error("❌ Agent执行错误:", error);
-        return `执行失败：${error.message}`;
+        const errorMsg = `执行失败：${error.message}`;
+        if (onChunk) {
+          onChunk(`\n❌ ${errorMsg}`);
+        }
+        return errorMsg;
       }
     }
 
-    return "⚠️ 达到最大迭代次数，任务未完成。";
+    const timeoutMsg = "⚠️ 达到最大迭代次数，任务未完成。";
+    if (onChunk) {
+      onChunk(`\n${timeoutMsg}`);
+    }
+    return timeoutMsg;
   }
 
   /**
-   * 重置对话历史
+   * 重置对话
    */
   reset() {
     this.history = [];
-    console.log("🧹 对话已重置");
   }
 
   /**
-   * 获取历史记录
+   * 获取历史
    */
   getHistory() {
     return this.history;
   }
-
-  /**
-   * 添加自定义工具
-   */
-  addTool(name, definition, implementation) {
-    // 添加到工具定义列表
-    this.toolDefinitions.push({
-      type: "function",
-      function: definition
-    });
-    // 添加到实现映射
-    this.toolMap[name] = implementation;
-  }
 }
-export default Agent;
+export default AgentStream;
