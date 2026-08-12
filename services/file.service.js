@@ -19,10 +19,25 @@ class FileService {
    * @returns {Promise<*>} 上传后的文件对象
    * @description 用于上传文件到数据库
    */
-  // 上传文件
   async upload(file) {
     file.id = new Date().getTime();
     return await this.fileDao.upload(file);
+  }
+
+  /**
+   * 批量上传文件
+   * @async
+   * @function batchUpload
+   * @param {Array} files 文件对象数组
+   * @returns {Promise<Array>} 上传后的文件结果数组
+   * @description 用于批量上传多个文件到数据库
+   */
+  async batchUpload(files) {
+    const uploadPromises = files.map(file => {
+      file.id = new Date().getTime() + Math.floor(Math.random() * 1000);
+      return this.fileDao.upload(file);
+    });
+    return await Promise.all(uploadPromises);
   }
 
   /**
@@ -66,7 +81,8 @@ class FileService {
       {
         circleId: id
       },
-      ["createdAt"]
+      ["createdAt"],
+      "createdAt ASC"
     );
     let timeSet = [
       ...new Set(
@@ -98,14 +114,19 @@ class FileService {
   async convertToTree(data) {
     let tree = [];
     for (const item of data) {
-      let obj = tree.find(item => item.id === item.circleMapId);
+      let itemUploader = item.username || item.nickname;
+
+      let obj = tree.find(
+        el => el.address === item.address && el.uploader === item.uploader
+      );
       if (obj) {
         obj.file.push(item);
       } else {
         tree.push({
           id: item.circleMapId,
           address: item.address,
-          uploaderName: item.username || item.nickname,
+          uploaderName: itemUploader,
+          uploader: item.uploader,
           file: [item]
         });
       }

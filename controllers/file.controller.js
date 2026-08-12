@@ -8,29 +8,42 @@ class FileController {
     this.fileService = new FileService();
   }
   /**
-   * 上传文件
+   * 上传文件（支持多文件）
    * @param {*} req 请求对象
    * @param {*} res 响应对象
    * @returns 上传后的文件信息
    */
   async upload(req, res) {
     try {
-      const file = req.file;
-      if (!file) {
+      // 兼容 multer.fields() 的结构：req.files 是对象 { file: [...], files: [...] }
+      // 同时兼容旧的 array/any 结构：req.files 是数组
+      let files = [];
+      if (Array.isArray(req.files)) {
+        files = req.files;
+      } else if (req.files && typeof req.files === "object") {
+        const fileList = req.files.file || [];
+        const filesList = req.files.files || [];
+        files = [...fileList, ...filesList];
+      }
+
+      if (!files || files.length === 0) {
         throw new Error("未上传文件");
       }
-      const fileUrl = `/file/${req.body.circleMapId}/${file.filename}`;
-      const result = await this.fileService.upload({
+
+      const fileDataList = files.map(file => ({
         ...req.body,
-        path: fileUrl
-      });
+        path: `/file/${req.body.circleMapId}/${file.filename}`
+      }));
+
+      const results = await this.fileService.batchUpload(fileDataList);
+      const fileUrls = fileDataList.map(item => item.path);
+
       new Response(res).success({
         message: "文件上传成功",
-        fileUrl: fileUrl,
-        filename: result
+        fileUrls: fileUrls,
+        filenames: results
       });
     } catch (error) {
-      // 记录错误日志
       logger.logError(error.message);
       new Response(res).error(error.message);
     }

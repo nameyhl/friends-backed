@@ -1,6 +1,50 @@
 import multer from "multer";
 import fs from "fs";
 
+// 允许上传的图片 MIME 类型
+const allowedImageMimeTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "image/bmp",
+  "image/svg+xml"
+];
+
+// 允许上传的图片扩展名
+const allowedImageExtensions = [
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".webp",
+  ".bmp",
+  ".svg"
+];
+
+/**
+ * 图片文件类型过滤器
+ * 只允许上传常见的图片格式文件
+ */
+export const imageFileFilter = (req, file, cb) => {
+  // multer/busboy 默认以 latin1 编码处理文件名，需转为 UTF-8 避免中文乱码
+  file.originalname = Buffer.from(file.originalname, "latin1").toString("utf8");
+  const extname = file.originalname.toLowerCase().match(/\.[0-9a-z]+$/);
+  const fileExt = extname ? extname[0] : "";
+
+  if (
+    allowedImageMimeTypes.includes(file.mimetype) &&
+    allowedImageExtensions.includes(fileExt)
+  ) {
+    cb(null, true);
+  } else {
+    cb(
+      new Error("仅支持上传 jpg/jpeg/png/gif/webp/bmp/svg 格式的图片文件"),
+      false
+    );
+  }
+};
+
 export const multerStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     // 1、判断有没有circleMapId文件夹

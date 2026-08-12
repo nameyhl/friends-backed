@@ -89,6 +89,7 @@ class BaseModel {
    */
   async create(data) {
     const { sql, values } = this.createSql(data);
+
     const result = await db.execute(sql, values);
     return await this.findById(result.insertId);
   }
@@ -307,9 +308,15 @@ class BaseModel {
    * @param {*} viewName 视图名称
    * @param {*} params 查询参数
    * @param {*} needParams 需要的参数
+   * @param {*} sortClause 排序语句（可选），如 "createdAt DESC"
    * @returns 查询结果
    */
-  async queryViewParams(viewName, params = {}, needParams = []) {
+  async queryViewParams(
+    viewName,
+    params = {},
+    needParams = [],
+    sortClause = ""
+  ) {
     let whereClause = "";
     if (params) {
       whereClause = Object.keys(params)
@@ -324,6 +331,9 @@ class BaseModel {
     let sql = `SELECT ${needParams.join(
       ","
     )} FROM ${viewName} WHERE ${whereClause}`;
+    if (sortClause) {
+      sql += ` ORDER BY ${sortClause}`;
+    }
     return await db.getAll(sql, Object.values(params));
   }
 }
