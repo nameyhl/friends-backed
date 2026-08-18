@@ -14,6 +14,7 @@ const jwtConfig = new JWTConfig();
 /**
  * 圈子点亮的地图路由
  */
+// 创建圈子点亮的地图（圈子ID从请求头 x-circle-id 获取）
 router.post(
   "/create",
   Validate.validate(createCircleMapValidate),
@@ -22,7 +23,8 @@ router.post(
     circleMapController.createCircleMap(req, res);
   }
 );
-router.get("/all/:id", jwtConfig.verify, (req, res) => {
+// 获取当前圈子下点亮的地图（圈子ID从请求头 x-circle-id 获取）
+router.get("/all", jwtConfig.verify, (req, res) => {
   circleMapController.getCircleMapById(req, res);
 });
 router.delete("/delete/:id", jwtConfig.verify, (req, res) => {

@@ -82,5 +82,22 @@ class CircleController {
       new Response(res).error(error.message);
     }
   }
+  /**
+   * 通过circleId获取圈子下所有的用户
+   * @param {*} req 请求对象（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
+   * @param {*} res 响应对象
+   * @returns 圈子下所有的用户数组
+   */
+  async getBindUserList(req, res) {
+    try {
+      const users = await this.circleService.getBindUserList(req.circleId);
+      // 成功响应
+      new Response(res).success(users);
+    } catch (error) {
+      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
 }
 export default CircleController;

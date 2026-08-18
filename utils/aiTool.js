@@ -1,9 +1,14 @@
-import OpenAI from "openai";
+/**
+ * aiTool.js
+ * 功能：封装AI服务调用
+ * 职责：提供统一的AI调用接口，支持流式、工具调用等
+ */
 
-let client = null;
+import OpenAI from "openai";
 
 class AiTool {
   constructor() {
+    // 初始化OpenAI客户端
     this.aiClient = new OpenAI({
       apiKey: process.env.AI_API_KEY || "sk-97251e3432304bc5b32c986cdc5a7108",
       baseURL:
@@ -13,11 +18,11 @@ class AiTool {
   }
 
   /**
-   * 调用AI服务
-   * @param {*} userMessage 用户消息
-   * @param {*} history 历史消息
-   * @param {*} enableSearch 是否启用联网搜索，默认为 true
-   * @returns AI回复
+   * 简单对话（非流式）
+   * @param {string} userMessage - 用户消息
+   * @param {Array} history - 历史消息
+   * @param {boolean} enableSearch - 是否启用联网搜索
+   * @returns {Promise<string>} AI回复
    */
   async chatWithAI(userMessage, history = [], enableSearch = true) {
     try {
@@ -32,13 +37,11 @@ class AiTool {
         model: process.env.AI_API_MODEL || "qwen3.7-plus"
       };
 
-      // 启用联网搜索
       if (enableSearch) {
         requestBody.enable_search = true;
       }
 
       const response = await this.aiClient.chat.completions.create(requestBody);
-
       return response.choices[0].message.content;
     } catch (error) {
       console.error("AI调用失败:", error);
@@ -47,12 +50,12 @@ class AiTool {
   }
 
   /**
-   * 调用AI服务，支持流式输出
-   * @param {*} userMessage 用户消息
-   * @param {*} history 历史消息
-   * @param {*} onChunk 回调函数，用于逐字输出
-   * @param {*} enableSearch 是否启用联网搜索，默认为 true
-   * @returns AI回复
+   * 流式对话
+   * @param {string} userMessage - 用户消息
+   * @param {Function|Array} historyOrOnChunk - 历史记录或回调函数
+   * @param {Function} onChunkParam - 回调函数
+   * @param {boolean} enableSearchParam - 是否启用联网搜索
+   * @returns {Promise<void>}
    */
   async chatWithAIStream(
     userMessage,
@@ -61,24 +64,18 @@ class AiTool {
     enableSearchParam
   ) {
     try {
-      // 兼容多种调用方式：
-      // 1. chatWithAIStream(userMessage, history, onChunk, enableSearch)
-      // 2. chatWithAIStream(userMessage, onChunk, enableSearch)
-      // 3. chatWithAIStream(userMessage, history, onChunk) - 默认启用联网搜索
-      // 4. chatWithAIStream(userMessage, onChunk) - 默认启用联网搜索
+      // 兼容多种调用方式
       let history = [];
       let onChunk = null;
       let enableSearch = true;
 
       if (typeof historyOrOnChunk === "function") {
-        // 第二种调用方式：第二个参数是回调函数
         onChunk = historyOrOnChunk;
-        enableSearch = onChunkParam !== false; // 第三个参数作为 enableSearch
+        enableSearch = onChunkParam !== false;
       } else {
-        // 第一种调用方式：第二个参数是历史记录
         history = Array.isArray(historyOrOnChunk) ? historyOrOnChunk : [];
         onChunk = onChunkParam;
-        enableSearch = enableSearchParam !== false; // 第四个参数作为 enableSearch
+        enableSearch = enableSearchParam !== false;
       }
 
       const messages = [];
@@ -90,10 +87,9 @@ class AiTool {
       const requestBody = {
         messages: messages,
         model: process.env.AI_API_MODEL || "qwen3.7-plus",
-        stream: true // 开启流式
+        stream: true
       };
 
-      // 启用联网搜索
       if (enableSearch) {
         requestBody.enable_search = true;
       }
@@ -102,8 +98,8 @@ class AiTool {
 
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
-        if (content) {
-          onChunk(content); // 回调逐字输出
+        if (content && onChunk) {
+          onChunk(content);
         }
       }
     } catch (error) {
@@ -111,22 +107,22 @@ class AiTool {
       throw error;
     }
   }
+
   /**
-   * 支持工具调用的对话（修复版）
+   * 🆕 支持工具调用的对话（非流式）
    * @param {Array} messages - 完整的消息历史
    * @param {Array} tools - 工具定义列表
    * @param {boolean} enableSearch - 是否启用联网搜索
-   * @returns {Object} { content, toolCalls, message }
+   * @returns {Promise<Object>} { content, toolCalls, message }
    */
   async chatWithTools(messages, tools = [], enableSearch = true) {
     try {
-      // 验证消息格式
       if (!Array.isArray(messages) || messages.length === 0) {
         throw new Error("消息历史不能为空");
       }
 
       const requestBody = {
-        messages: messages, // 直接使用传入的历史
+        messages: messages,
         model: process.env.AI_API_MODEL || "qwen3.7-plus",
         tools: tools,
         tool_choice: "auto"
@@ -151,12 +147,12 @@ class AiTool {
   }
 
   /**
-   * 🆕 支持工具调用的流式对话
+   * 🆕 支持工具调用的流式对话（核心方法）
    * @param {Array} messages - 完整消息历史
    * @param {Array} tools - 工具定义列表
    * @param {Function} onChunk - 流式回调函数
    * @param {boolean} enableSearch - 是否启用联网搜索
-   * @returns {Object} { content, toolCalls } - 最终结果
+   * @returns {Promise<Object>} { content, toolCalls, message }
    */
   async chatWithToolsStream(
     messages,
@@ -165,6 +161,7 @@ class AiTool {
     enableSearch = false
   ) {
     try {
+      // 构建请求体
       const requestBody = {
         messages: messages,
         model: process.env.AI_API_MODEL || "qwen3.7-plus",
@@ -177,25 +174,26 @@ class AiTool {
         requestBody.enable_search = true;
       }
 
+      // 发起流式请求
       const stream = await this.aiClient.chat.completions.create(requestBody);
 
       let fullContent = "";
-      let toolCalls = [];
       let toolCallsMap = new Map(); // 用于累积工具调用
 
+      // 处理流式响应
       for await (const chunk of stream) {
         const delta = chunk.choices[0]?.delta;
         if (!delta) continue;
 
-        // 处理文本内容
+        // 处理文本内容 - 实时输出
         if (delta.content) {
           fullContent += delta.content;
           if (onChunk) {
-            onChunk(delta.content); // 实时输出
+            onChunk(delta.content);
           }
         }
 
-        // 处理工具调用
+        // 处理工具调用 - 累积数据
         if (delta.tool_calls) {
           for (const toolCall of delta.tool_calls) {
             const index = toolCall.index;
@@ -232,13 +230,9 @@ class AiTool {
       }
 
       // 转换Map为数组
-      toolCalls = Array.from(toolCallsMap.values());
+      const toolCalls = Array.from(toolCallsMap.values());
 
-      // 如果有工具调用但onChunk还没输出完，补全提示
-      if (toolCalls.length > 0 && onChunk) {
-        // 可以在这里添加提示
-      }
-
+      // 返回结果
       return {
         content: fullContent || null,
         toolCalls: toolCalls.length > 0 ? toolCalls : null,
@@ -254,4 +248,5 @@ class AiTool {
     }
   }
 }
+
 export default AiTool;

@@ -1,144 +1,146 @@
+/**
+ * agentTools.js
+ * 功能：定义所有工具的执行逻辑（纯函数，不包含AI决策）
+ * 职责：只负责执行具体的操作，返回原始数据
+ */
+
 import * as fs from "fs/promises";
 import path from "path";
 import axios from "axios";
 
-// ============ 工具定义 ============
-// 读取文件
-const TOOL_READ_FILE = {
-  type: "function",
-  function: {
-    name: "read_file",
-    description: "读取指定路径的文件内容，返回文本内容",
-    parameters: {
-      type: "object",
-      properties: {
-        file_path: {
-          type: "string",
-          description: "文件的绝对路径或相对路径"
-        }
-      },
-      required: ["file_path"]
-    }
-  }
-};
+// ============ 工具定义（给AI看的说明书） ============
 
-// 写入文件
-const TOOL_WRITE_FILE = {
-  type: "function",
-  function: {
-    name: "write_file",
-    description: "将内容写入指定文件（会覆盖原有内容）",
-    parameters: {
-      type: "object",
-      properties: {
-        file_path: {
-          type: "string",
-          description: "文件的绝对路径或相对路径"
-        },
-        content: {
-          type: "string",
-          description: "要写入的文件内容"
-        }
-      },
-      required: ["file_path", "content"]
-    }
-  }
-};
-
-// 列出目录
-const TOOL_LIST_DIRECTORY = {
-  type: "function",
-  function: {
-    name: "list_directory",
-    description: "列出目录下的所有文件和子文件夹",
-    parameters: {
-      type: "object",
-      properties: {
-        dir_path: {
-          type: "string",
-          description: "目录的绝对路径或相对路径，默认为当前目录"
-        }
-      },
-      required: ["dir_path"]
-    }
-  }
-};
-
-// 执行Shell命令（谨慎使用）
-const TOOL_EXEC_COMMAND = {
-  type: "function",
-  function: {
-    name: "exec_command",
-    description: "执行Shell命令并返回输出结果",
-    parameters: {
-      type: "object",
-      properties: {
-        command: {
-          type: "string",
-          description: '要执行的Shell命令，例如 "ls -la"'
-        }
-      },
-      required: ["command"]
-    }
-  }
-};
-
-// 获取周边美食
-const TOOL_GET_FOOD = {
-  type: "function",
-  function: {
-    name: "get_food",
-    description:
-      "查找美食餐厅。支持按城市、具体地址、经纬度坐标、或纯关键词搜索",
-    parameters: {
-      type: "object",
-      properties: {
-        city: {
-          type: "string",
-          description:
-            "城市名称，可选。如：'北京'、'上海'、'广州'。用于约束搜索范围，提高定位精度"
-        },
-        address: {
-          type: "string",
-          description:
-            "具体地址或地标，可选。如：'外滩'、'春熙路'、'西湖'。需配合 city 使用以精确定位，单独使用时也可自动匹配"
-        },
-        location: {
-          type: "string",
-          description:
-            "经纬度坐标，可选。格式：'经度,纬度'，如 '116.481488,39.990464'。提供此参数时直接按坐标周边搜索"
-        },
-        keyword: {
-          type: "string",
-          description:
-            "美食关键词，可选。如：'火锅'、'川菜'、'日料'、'烧烤'、'甜品'。配合 city/address 使用可在指定范围内搜索特定类型"
-        },
-        radius: {
-          type: "number",
-          description:
-            "搜索半径（米），可选。默认5000米，范围500-50000米。仅在提供 city/address/location 时生效"
-        },
-        count: {
-          type: "number",
-          description: "返回的美食数量，可选。默认10条，最大20条"
-        }
-      },
-      required: []
-    }
-  }
-};
-
-// 所有工具定义列表（传给AI）
+/**
+ * 工具定义数组 - 告诉AI有哪些工具可用
+ * 每个工具包含：名称、描述、参数schema
+ */
 export const TOOLS_DEFINITIONS = [
-  TOOL_READ_FILE,
-  TOOL_WRITE_FILE,
-  TOOL_LIST_DIRECTORY,
-  TOOL_EXEC_COMMAND,
-  TOOL_GET_FOOD
+  {
+    type: "function",
+    function: {
+      name: "read_file",
+      description: "读取指定路径的文件内容，返回文本内容",
+      parameters: {
+        type: "object",
+        properties: {
+          file_path: {
+            type: "string",
+            description: "文件的绝对路径或相对路径"
+          }
+        },
+        required: ["file_path"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "write_file",
+      description: "将内容写入指定文件（会覆盖原有内容）",
+      parameters: {
+        type: "object",
+        properties: {
+          file_path: {
+            type: "string",
+            description: "文件的绝对路径或相对路径"
+          },
+          content: {
+            type: "string",
+            description: "要写入的文件内容"
+          }
+        },
+        required: ["file_path", "content"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "list_directory",
+      description: "列出目录下的所有文件和子文件夹",
+      parameters: {
+        type: "object",
+        properties: {
+          dir_path: {
+            type: "string",
+            description: "目录的绝对路径或相对路径，默认为当前目录"
+          }
+        },
+        required: ["dir_path"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "exec_command",
+      description: "执行Shell命令并返回输出结果",
+      parameters: {
+        type: "object",
+        properties: {
+          command: {
+            type: "string",
+            description: '要执行的Shell命令，例如 "ls -la"'
+          }
+        },
+        required: ["command"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_restaurants",
+      description:
+        "搜索餐厅，返回餐厅的原始数据（名称、地址、评分、人均消费、电话等）",
+      parameters: {
+        type: "object",
+        properties: {
+          city: {
+            type: "string",
+            description: "城市名称，如：'北京'、'上海'。用于约束搜索范围"
+          },
+          address: {
+            type: "string",
+            description:
+              "具体地址或地标，如：'外滩'、'春熙路'。需配合 city 使用"
+          },
+          location: {
+            type: "string",
+            description:
+              "经纬度坐标，格式：'经度,纬度'，如 '116.481488,39.990464'"
+          },
+          keyword: {
+            type: "string",
+            description: "美食关键词，如：'火锅'、'川菜'、'日料'"
+          },
+          radius: {
+            type: "number",
+            description: "搜索半径（米），默认5000米，范围500-50000米"
+          },
+          count: {
+            type: "number",
+            description: "返回的美食数量，默认10条，最大20条"
+          }
+        },
+        required: [] // 所有参数都是可选的
+      }
+    }
+  }
 ];
 
-// ============ 工具实现（真正执行的函数） ============
+// ============ 工具实现（真正执行操作的函数） ============
+
+/**
+ * 工具执行器 - 包含所有工具的具体实现
+ * 注意：这些函数只返回原始数据，不包含AI分析
+ */
 export const toolImplementations = {
+  /**
+   * 读取文件
+   * @param {Object} args - { file_path: string }
+   * @returns {Promise<string>} 文件内容
+   */
   read_file: async args => {
     try {
       const content = await fs.readFile(args.file_path, "utf-8");
@@ -148,6 +150,11 @@ export const toolImplementations = {
     }
   },
 
+  /**
+   * 写入文件
+   * @param {Object} args - { file_path: string, content: string }
+   * @returns {Promise<string>} 操作结果
+   */
   write_file: async args => {
     try {
       await fs.writeFile(args.file_path, args.content, "utf-8");
@@ -157,11 +164,17 @@ export const toolImplementations = {
     }
   },
 
+  /**
+   * 列出目录内容
+   * @param {Object} args - { dir_path: string }
+   * @returns {Promise<string>} 目录列表
+   */
   list_directory: async args => {
     try {
       const dirPath = args.dir_path || ".";
       const items = await fs.readdir(dirPath, { withFileTypes: true });
-      // 获取每个文件的详细信息
+
+      // 格式化文件列表
       const results = await Promise.all(
         items.map(async item => {
           const fullPath = path.join(dirPath, item.name);
@@ -172,7 +185,6 @@ export const toolImplementations = {
             try {
               const stats = await fs.stat(fullPath);
               const sizeInBytes = stats.size;
-              // 格式化文件大小
               if (sizeInBytes < 1024) {
                 size = ` (${sizeInBytes} B)`;
               } else if (sizeInBytes < 1024 * 1024) {
@@ -188,6 +200,7 @@ export const toolImplementations = {
           return `${icon} ${item.name}${size}`;
         })
       );
+
       const result = results.join("\n");
       const totalFiles = items.filter(i => i.isFile()).length;
       const totalDirs = items.filter(i => i.isDirectory()).length;
@@ -198,6 +211,11 @@ export const toolImplementations = {
     }
   },
 
+  /**
+   * 执行Shell命令
+   * @param {Object} args - { command: string }
+   * @returns {Promise<string>} 命令输出
+   */
   exec_command: async args => {
     try {
       const { exec } = await import("child_process");
@@ -211,16 +229,26 @@ export const toolImplementations = {
     }
   },
 
-  // 获取周边美食
-  get_food: async args => {
+  /**
+   * 🆕 搜索餐厅 - 只返回原始数据，不包含AI分析
+   * @param {Object} args - 搜索参数
+   * @returns {Promise<Object>} 餐厅原始数据
+   */
+  search_restaurants: async args => {
     try {
       const { city, address, location, keyword, radius, count } = args;
 
+      // 检查是否有足够的搜索条件
       if (!city && !address && !location && !keyword) {
-        return "❌ 请至少提供一个查询条件：城市、地址、坐标、或关键词";
+        return {
+          success: false,
+          error: "请至少提供一个查询条件：城市、地址、坐标、或关键词",
+          data: []
+        };
       }
 
-      const foodList = await getFood({
+      // 调用高德API获取原始数据
+      const foodList = await getFoodData({
         city,
         address,
         location,
@@ -230,47 +258,46 @@ export const toolImplementations = {
       });
 
       if (!foodList || foodList.length === 0) {
-        const hint = buildSearchHint(city, address, location, keyword);
-        return `😋 未找到${hint}相关的美食，建议换一个关键词试试`;
+        return {
+          success: false,
+          error: `未找到相关美食`,
+          data: [],
+          searchParams: { city, address, location, keyword }
+        };
       }
 
-      const displayCount = Math.min(count || 10, foodList.length);
-      const hint = buildSearchHint(city, address, location, keyword);
-      const results = foodList.slice(0, displayCount).map((item, idx) => {
-        const bizExt = item.biz_ext || {};
-        const rating = bizExt.rating ? `评分 ${bizExt.rating}分` : "";
-        const cost = bizExt.cost ? `人均¥${bizExt.cost}` : "";
-        const tel = item.tel ? `📞 ${item.tel}` : "";
-        const addr = item.address ? `📍 ${item.address}` : "";
-        const tags = [rating, cost].filter(Boolean).join(" · ");
-
-        return `  ${idx + 1}. ${item.name}
-     ${tags ? "⭐ " + tags : ""}
-     ${addr}
-     ${tel}`;
-      });
-
-      return `🍜 为您找到${hint}的美食TOP${displayCount}：\n\n${results.join(
-        "\n\n"
-      )}`;
+      // 返回原始数据，让AI来分析
+      return {
+        success: true,
+        data: foodList,
+        total: foodList.length,
+        searchParams: { city, address, location, keyword }
+      };
     } catch (error) {
-      return `❌ 获取美食失败：${error.message}`;
+      return {
+        success: false,
+        error: `搜索失败：${error.message}`,
+        data: []
+      };
     }
   }
 };
 
-// ==== 工具方法（工具内使用的辅助方法） ====
-const buildSearchHint = (city, address, location, keyword) => {
-  const parts = [];
-  if (keyword) parts.push(`「${keyword}」`);
-  if (city && address) parts.push(`「${city} ${address}」周边`);
-  else if (city) parts.push(`「${city}」周边`);
-  else if (address) parts.push(`「${address}」周边`);
-  if (location) parts.push(`坐标(${location})周边`);
-  return parts.join("");
-};
+// ============ 辅助函数（内部使用） ============
 
-const getFood = async ({ city, address, location, keyword, radius, count }) => {
+/**
+ * 从高德API获取美食数据
+ * @param {Object} params - 搜索参数
+ * @returns {Promise<Array>} 餐厅列表
+ */
+const getFoodData = async ({
+  city,
+  address,
+  location,
+  keyword,
+  radius,
+  count
+}) => {
   const apiUrl = process.env.AMAP_API_URL;
   const apiKey = process.env.AMAP_API_KEY;
 
@@ -283,8 +310,9 @@ const getFood = async ({ city, address, location, keyword, radius, count }) => {
   const kw = keyword || "美食";
 
   try {
+    // 如果有坐标，优先按坐标搜索
     if (location) {
-      return searchAround(
+      return await searchAround(
         apiUrl,
         apiKey,
         location,
@@ -295,6 +323,7 @@ const getFood = async ({ city, address, location, keyword, radius, count }) => {
       );
     }
 
+    // 如果有城市或地址，先转成坐标再搜索
     if (city || address) {
       const geoAddress = address || city;
       const geoParams = {
@@ -314,7 +343,7 @@ const getFood = async ({ city, address, location, keyword, radius, count }) => {
       }
 
       const loc = geocodes[0].location;
-      return searchAround(
+      return await searchAround(
         apiUrl,
         apiKey,
         loc,
@@ -325,7 +354,8 @@ const getFood = async ({ city, address, location, keyword, radius, count }) => {
       );
     }
 
-    return searchByText(apiUrl, apiKey, kw, displayCount, city);
+    // 否则按关键词搜索
+    return await searchByText(apiUrl, apiKey, kw, displayCount, city);
   } catch (error) {
     if (error.response) {
       throw new Error(
@@ -336,6 +366,9 @@ const getFood = async ({ city, address, location, keyword, radius, count }) => {
   }
 };
 
+/**
+ * 周边搜索
+ */
 const searchAround = async (
   apiUrl,
   apiKey,
@@ -365,6 +398,9 @@ const searchAround = async (
   return response.data.pois || [];
 };
 
+/**
+ * 文本搜索
+ */
 const searchByText = async (apiUrl, apiKey, keyword, count, city) => {
   const params = {
     keywords: keyword,

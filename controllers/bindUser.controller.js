@@ -31,14 +31,13 @@ class BindUserController {
   }
 
   /**
-   * 查询圆子下的所有用户 -- 获取用户相关信息
+   * 查询圆子下的所有用户 -- 获取用户相关信息（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @param {*} req 请求
    * @param {*} res 响应
    * @returns
    */
   async getCircleUserList(req, res) {
-    const { circleId } = req.query;
-    const result = await this.bindUserService.getCircleUserList(circleId);
+    const result = await this.bindUserService.getCircleUserList(req.circleId);
     return new Response(res).success(result);
   }
   /**

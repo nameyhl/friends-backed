@@ -98,6 +98,23 @@ class CircleModel extends BaseModel {
       throw error;
     }
   }
+
+  /**
+   * 通过circleId获取圈子下所有的用户
+   * @param {*} circleId 圈子ID
+   * @returns 圈子下所有的用户数组
+   */
+  async getBindUserList(circleId) {
+    try {
+      return await this.queryView("user_circle_view", {
+        circleId
+      });
+    } catch (error) {
+      // 记录错误日志
+      logger.error(error.message);
+      throw error;
+    }
+  }
 }
 
 export default CircleModel;

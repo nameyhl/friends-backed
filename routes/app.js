@@ -6,15 +6,20 @@ import circleMapRoute from "./circleMap.route.js";
 import bindUserRoute from "./bindUser.route.js";
 import lightStoreRoute from "./lightStore.route.js";
 import aiRoute from "./ai.route.js";
+import activityRoute from "./activity.route.js";
+
+import CircleIdMiddleware from "../middlewares/circleId.middleware.js";
+const circleIdMiddleware = new CircleIdMiddleware();
 
 const router = express.Router();
 
-router.use("/user", userRoute);
-router.use("/file", fileRoute);
-router.use("/circle", circleRoute);
-router.use("/circleMap", circleMapRoute);
-router.use("/bindUser", bindUserRoute);
-router.use("/store", lightStoreRoute);
-router.use("/aiChat", aiRoute);
+router.use("/user", circleIdMiddleware.require, userRoute);
+router.use("/file", circleIdMiddleware.require, fileRoute);
+router.use("/circle", circleIdMiddleware.require, circleRoute);
+router.use("/circleMap", circleIdMiddleware.require, circleMapRoute);
+router.use("/bindUser", circleIdMiddleware.require, bindUserRoute);
+router.use("/store", circleIdMiddleware.require, lightStoreRoute);
+router.use("/activity", circleIdMiddleware.require, activityRoute);
+router.use("/aiChat", circleIdMiddleware.require, aiRoute);
 
 export default router;

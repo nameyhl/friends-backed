@@ -29,10 +29,6 @@ export const createCircleValidate = {
   }
 };
 export const createCircleMapValidate = {
-  circleId: {
-    required: true,
-    validate: null
-  },
   latitude: {
     required: true,
     validate: null

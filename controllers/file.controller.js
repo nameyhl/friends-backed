@@ -50,15 +50,14 @@ class FileController {
   }
 
   /**
-   * 获取文件
+   * 获取文件（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @param {*} req 请求对象
    * @param {*} res 响应对象
    * @returns 文件内容
    */
   async getFile(req, res) {
     try {
-      const id = req.params.id;
-      const fileContent = await this.fileService.getFile(id);
+      const fileContent = await this.fileService.getFile(req.circleId);
       new Response(res).success(fileContent);
     } catch (error) {
       // 记录错误日志
@@ -68,15 +67,14 @@ class FileController {
   }
 
   /**
-   * 获取图片时间戳
+   * 获取图片时间戳（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @param {*} req 请求对象
    * @param {*} res 响应对象
    * @returns 图片时间戳
    */
   async getPictureTime(req, res) {
     try {
-      const id = req.params.id;
-      const pictureTime = await this.fileService.getPictureTime(id);
+      const pictureTime = await this.fileService.getPictureTime(req.circleId);
       new Response(res).success(pictureTime);
     } catch (error) {
       // 记录错误日志
@@ -85,15 +83,17 @@ class FileController {
     }
   }
   /**
-   * 获取时间范围内的图片列表
+   * 获取时间范围内的图片列表（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @param {*} req 请求对象
    * @param {*} res 响应对象
    * @returns 图片列表
    */
   async getPictureList(req, res) {
     try {
-      const id = req.params.id;
-      const pictureList = await this.fileService.getPictureList(id, req.query);
+      const pictureList = await this.fileService.getPictureList(
+        req.circleId,
+        req.query
+      );
       new Response(res).success(pictureList);
     } catch (error) {
       // 记录错误日志

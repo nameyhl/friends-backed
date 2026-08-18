@@ -24,8 +24,6 @@ class AiController {
     try {
       const { userMessage } = req.body;
       const response = await this.aiService.chatWithAI(userMessage);
-      console.log(response);
-
       new Response(res).success(response);
     } catch (error) {
       logger.error(`AI聊天失败: ${error.message}`);
@@ -34,7 +32,8 @@ class AiController {
   }
 
   async stream(req, res) {
-    await this.aiService.chatWithAIStream(req, res);
+    const { userMessage, history } = req.body;
+    await this.aiService.chatWithAIStream(res, userMessage, history);
   }
 }
 export default AiController;

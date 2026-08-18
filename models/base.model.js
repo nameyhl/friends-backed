@@ -46,7 +46,7 @@ class BaseModel {
    */
   async findById(id) {
     const sql = `SELECT * FROM ${this.tableName} WHERE id = ? AND isDelete = 0`;
-    return await db.getOne(sql, [id, 0]);
+    return await db.getOne(sql, [id]);
   }
 
   /**

@@ -1,6 +1,11 @@
 import multer from "multer";
 import fs from "fs";
 
+// 文件名转utf8编码
+export const utf8FileName = filename => {
+  return Buffer.from(filename, "latin1").toString("utf8");
+};
+
 // 允许上传的图片 MIME 类型
 const allowedImageMimeTypes = [
   "image/jpeg",
@@ -28,7 +33,7 @@ const allowedImageExtensions = [
  */
 export const imageFileFilter = (req, file, cb) => {
   // multer/busboy 默认以 latin1 编码处理文件名，需转为 UTF-8 避免中文乱码
-  file.originalname = Buffer.from(file.originalname, "latin1").toString("utf8");
+  file.originalname = utf8FileName(file.originalname);
   const extname = file.originalname.toLowerCase().match(/\.[0-9a-z]+$/);
   const fileExt = extname ? extname[0] : "";
 
@@ -45,6 +50,7 @@ export const imageFileFilter = (req, file, cb) => {
   }
 };
 
+// 常用图片
 export const multerStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     // 1、判断有没有circleMapId文件夹
@@ -59,14 +65,20 @@ export const multerStorage = multer.diskStorage({
     cb(null, circleMapDir); //确保存在这个文件夹
   },
   filename: (req, file, cb) => {
-    const filename = file.fieldname + "-" + Date.now() + file.originalname;
+    const filename =
+      utf8FileName(file.fieldname) +
+      "-" +
+      Date.now() +
+      utf8FileName(file.originalname);
     cb(null, filename);
   }
 });
 
+// 用户头像
 export const avatarMulter = multer.diskStorage({
   destination: (req, file, cb) => {
-    // 1、判断有没有circleMapId文件夹
+    console.log(req.body);
+    // 设置上传目录
     const uploadDir = process.env.UPLOAD_DIR || "./uploads";
     // 2、获取userId
     const userId = req.user.id;
@@ -82,9 +94,41 @@ export const avatarMulter = multer.diskStorage({
     cb(null, avatarDir); //确保存在这个文件夹
   },
   filename: (req, file, cb) => {
-    const filename = `${Date.now()}-${req.user.username}-${file.originalname}`;
+    const filename =
+      utf8FileName(file.fieldname) +
+      "-" +
+      Date.now() +
+      utf8FileName(req.user.username + file.originalname);
     // 将文件名添加到路径名之后
     req.avatar += `/${filename}`;
+    cb(null, filename);
+  }
+});
+
+// 活动封面图片
+export const activityMulter = multer.diskStorage({
+  destination: (req, file, cb) => {
+    // 1、获取 circleId（优先来自请求头 x-circle-id，由 CircleIdMiddleware 挂载）
+    const circleId = req.circleId || req.body.circleId || "default";
+    const uploadDir = process.env.UPLOAD_DIR || "./uploads";
+    const circleDir = `${uploadDir}/activity/${circleId}`;
+    // 2、如果不存在，创建它
+    if (!fs.existsSync(circleDir)) {
+      fs.mkdirSync(circleDir, { recursive: true });
+    }
+    // 先保存目录，filename 中再拼文件名
+    req.body.cover = circleDir;
+    // 3、返回circleDir
+    cb(null, circleDir);
+  },
+  filename: (req, file, cb) => {
+    const filename =
+      utf8FileName(file.fieldname) +
+      "-" +
+      Date.now() +
+      utf8FileName(file.originalname);
+    // 将文件名追加到 req.cover，得到完整磁盘路径
+    if (req.body.cover) req.body.cover += `/${filename}`;
     cb(null, filename);
   }
 });

@@ -11,13 +11,13 @@ class CircleMapController {
     this.circleMapService = new CircleMapService();
   }
   /**
-   * 创建圈子点亮的地图
+   * 创建圈子点亮的地图（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @param {*} circleMap 圈子点亮的地图对象
    * @returns 创建的圈子点亮的地图对象
    */
   async createCircleMap(req, res) {
     try {
-      const circleMap = req.body;
+      const circleMap = { ...req.body, circleId: req.circleId };
       const result = await this.circleMapService.createCircleMap(circleMap);
       new Response(res).success(result);
     } catch (error) {
@@ -39,14 +39,13 @@ class CircleMapController {
     }
   }
   /**
-   * 获取圈子点亮的地图
-   * @param {*} id 圈图ID
+   * 获取圈子点亮的地图（圈子ID从请求头 x-circle-id 获取，挂载到 req.circleId）
    * @returns 圈图点亮的地图对象
    */
   async getCircleMapById(req, res) {
     try {
       const result = await this.circleMapService.getCircleMapById(
-        req.params.id
+        req.circleId
       );
       new Response(res).success(result);
     } catch (error) {

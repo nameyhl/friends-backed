@@ -42,13 +42,16 @@ router.post(
   }
 );
 
-router.get("/getFile/:id", jwtConfig.verify, (req, res) => {
+// 获取当前圈子下的文件（圈子ID从请求头 x-circle-id 获取）
+router.get("/getFile", jwtConfig.verify, (req, res) => {
   fileController.getFile(req, res);
 });
-router.get("/getPictureTime/:id", (req, res) => {
+// 获取当前圈子图片时间（圈子ID从请求头 x-circle-id 获取）
+router.get("/getPictureTime", jwtConfig.verify, (req, res) => {
   fileController.getPictureTime(req, res);
 });
-router.get("/getPictureList/:id", (req, res) => {
+// 获取当前圈子时间范围内的图片列表（圈子ID从请求头 x-circle-id 获取）
+router.get("/getPictureList", jwtConfig.verify, (req, res) => {
   fileController.getPictureList(req, res);
 });
 router.get("/getPictureByCircleMapId/:circleMapId", (req, res) => {

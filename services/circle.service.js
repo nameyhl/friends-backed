@@ -10,6 +10,11 @@ class CircleService {
     this.circleModel = new CircleModel();
   }
 
+  /**
+   * 创建圈子
+   * @param {*} circle 圈子对象
+   * @returns 创建结果
+   */
   async createCircle(circle) {
     try {
       circle.id = uuidv4();
@@ -22,6 +27,11 @@ class CircleService {
     }
   }
 
+  /**
+   * 查询所有圈子
+   * @param {*} req 查询参数
+   * @returns 圀子数组
+   */
   async getAllCircles(req) {
     try {
       return await this.circleModel.getAllCircles(req);
@@ -30,6 +40,11 @@ class CircleService {
     }
   }
 
+  /**
+   * 删除圈子
+   * @param {*} id 圈子id
+   * @returns 删除结果
+   */
   async deleteCircle(id) {
     try {
       const mapIds = await this.circleModel.deleteCircle(id);
@@ -49,10 +64,22 @@ class CircleService {
       throw error;
     }
   }
-
+  /**
+   * 通过userId获取用户绑定的圈子
+   * @param {*} userId 用户id
+   * @returns 用户绑定的圈子数组
+   */
   async getCirclesByUserId(userId) {
     try {
       return await this.circleModel.getCirclesByUserId(userId);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getBindUserList(circleId) {
+    try {
+      return await this.circleModel.getBindUserList(circleId);
     } catch (error) {
       throw error;
     }
