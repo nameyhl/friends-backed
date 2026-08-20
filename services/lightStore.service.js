@@ -18,7 +18,7 @@ class LightStoreService {
   async createStore(lightStore) {
     try {
       let storeInfo = {
-        id: new Date().getTime(),
+        id: uuidv4(),
         name: lightStore.name,
         location: lightStore.location,
         opentime: lightStore.opentime,

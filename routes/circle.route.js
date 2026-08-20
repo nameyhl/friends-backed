@@ -4,6 +4,9 @@ const router = express.Router();
 import CircleController from "../controllers/circle.controller.js";
 const circleController = new CircleController();
 
+import CircleIdMiddleware from "../middlewares/circleId.middleware.js";
+const circleIdMiddleware = new CircleIdMiddleware();
+
 import ValidateMiddleware from "../middlewares/validate.middleware.js";
 import {
   createCircleValidate,
@@ -21,6 +24,7 @@ const jwtConfig = new JWTConfig();
 router.post(
   "/create",
   Validate.validate(createCircleValidate),
+  circleIdMiddleware.require,
   jwtConfig.verify,
   (req, res) => {
     circleController.createCircle(req, res);
@@ -40,11 +44,21 @@ router.get("/getCircle/:userId", jwtConfig.verify, (req, res) => {
   circleController.getCirclesByUserId(req, res);
 });
 // 查询圈子下所有的用户（圈子ID从请求头 x-circle-id 获取）
-router.get("/getUser", jwtConfig.verify, (req, res) => {
-  circleController.getBindUserList(req, res);
-});
+router.get(
+  "/getUser",
+  circleIdMiddleware.require,
+  jwtConfig.verify,
+  (req, res) => {
+    circleController.getBindUserList(req, res);
+  }
+);
 // 删除圈子
-router.delete("/delete/:id", jwtConfig.verify, (req, res) => {
-  circleController.deleteCircle(req, res);
-});
+router.delete(
+  "/delete/:id",
+  circleIdMiddleware.require,
+  jwtConfig.verify,
+  (req, res) => {
+    circleController.deleteCircle(req, res);
+  }
+);
 export default router;

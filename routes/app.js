@@ -13,9 +13,9 @@ const circleIdMiddleware = new CircleIdMiddleware();
 
 const router = express.Router();
 
-router.use("/user", circleIdMiddleware.require, userRoute);
+router.use("/user", userRoute);
 router.use("/file", circleIdMiddleware.require, fileRoute);
-router.use("/circle", circleIdMiddleware.require, circleRoute);
+router.use("/circle", circleRoute);
 router.use("/circleMap", circleIdMiddleware.require, circleMapRoute);
 router.use("/bindUser", circleIdMiddleware.require, bindUserRoute);
 router.use("/store", circleIdMiddleware.require, lightStoreRoute);

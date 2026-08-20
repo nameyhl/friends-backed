@@ -77,7 +77,6 @@ export const multerStorage = multer.diskStorage({
 // 用户头像
 export const avatarMulter = multer.diskStorage({
   destination: (req, file, cb) => {
-    console.log(req.body);
     // 设置上传目录
     const uploadDir = process.env.UPLOAD_DIR || "./uploads";
     // 2、获取userId

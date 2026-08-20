@@ -1,5 +1,6 @@
 import FileDao from "../dao/file.dao.js";
 import CircleMapDao from "../dao/circleMap.dao.js";
+import { v4 as uuidv4 } from "uuid";
 let circleMapDao = new CircleMapDao();
 
 /**
@@ -20,7 +21,7 @@ class FileService {
    * @description 用于上传文件到数据库
    */
   async upload(file) {
-    file.id = new Date().getTime();
+    file.id = uuidv4();
     return await this.fileDao.upload(file);
   }
 
@@ -34,7 +35,7 @@ class FileService {
    */
   async batchUpload(files) {
     const uploadPromises = files.map(file => {
-      file.id = new Date().getTime() + Math.floor(Math.random() * 1000);
+      file.id = uuidv4();
       return this.fileDao.upload(file);
     });
     return await Promise.all(uploadPromises);

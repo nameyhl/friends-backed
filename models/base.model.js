@@ -211,7 +211,7 @@ class BaseModel {
       Object.keys(params)
         .map(key => `${key} = ?`)
         .join(" AND ") + " AND isDelete = 0";
-    const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY id DESC LIMIT ${offset}, ${pageSize}`;
+    const sql = `SELECT * FROM ${this.tableName} WHERE ${whereClause} ORDER BY createdAt DESC LIMIT ${offset}, ${pageSize}`;
     return await db.getAll(sql, [...Object.values(params), 0]);
   }
 
@@ -254,6 +254,12 @@ class BaseModel {
     return await db.getAll(sql);
   }
 
+  /**
+   * 通过视图查询
+   * @param {*} viewName 视图名称
+   * @param {*} params 查询参数
+   * @returns 查询结果
+   */
   async queryView(viewName, params = {}) {
     // 添加isDelete=0条件
     let whereClause = "";
@@ -300,7 +306,34 @@ class BaseModel {
     }
 
     let sql = `SELECT * FROM ${viewName} WHERE ${whereClause}`;
+
     return await db.getAll(sql, values);
+  }
+
+  /**
+   * 查询视图部分字段
+   * @param {*} viewName 视图名称
+   * @param {*} params 查询参数
+   * @param {*} needParams 需要的参数
+   * @returns 查询结果
+   */
+  async queryViewNeed(viewName, params = {}, needParams = []) {
+    let whereClause = "";
+    if (params) {
+      whereClause = Object.keys(params)
+        .map(key => `${key} = ?`)
+        .join(" AND ");
+    }
+    if (whereClause) {
+      whereClause += " AND isDelete = 0";
+    } else {
+      whereClause = "isDelete = 0";
+    }
+
+    let sql = `SELECT ${needParams.join(
+      ","
+    )} FROM ${viewName} WHERE ${whereClause}`;
+    return await db.getAll(sql, Object.values(params));
   }
 
   /**

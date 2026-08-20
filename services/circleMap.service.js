@@ -11,7 +11,7 @@ class CircleMapService {
 
   async createCircleMap(circleMap) {
     try {
-      circleMap.id = new Date().getTime().toString();
+      circleMap.id = uuidv4();
       return await this.circleMapModel.createCircleMap(circleMap);
     } catch (error) {
       throw error;
