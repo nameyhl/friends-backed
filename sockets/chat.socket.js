@@ -57,22 +57,47 @@ class ChatSocket {
       const room = this.rooms.get(circleId);
 
       ws.circleId = circleId;
+      ws.userId = String(decoded.id);
       ws.username = decoded.username;
       ws.nickname = decoded?.nickname || decoded.username;
       ws.id = decoded.id;
 
       room.clients.set(ws, {
         id: clientId,
+        userId: ws.userId,
         username: decoded.username,
-        nickname: decoded?.nickname || decoded.username,
+        nickname: ws.nickname,
         circleId: circleId,
         connectedAt: new Date().toISOString(),
         sendTime: new Date().toISOString()
       });
-      room.users.set(ws, decoded.username);
+
+      // 单端登录：同一账号在同一圈子的在线记录只保留最新连接
+      const previous = room.users.get(ws.userId);
+      const isFirstConnection = !previous;
+
+      room.users.set(ws.userId, {
+        id: ws.userId,
+        username: ws.username,
+        nickname: ws.nickname,
+        ws
+      });
+
+      if (previous) {
+        this.send(previous.ws, {
+          type: "kicked",
+          content: "账号已在其他地方登录",
+          circleId: circleId,
+          timestamp: new Date().toISOString()
+        });
+        previous.ws.close(4002, "账号已在其他地方登录");
+        logger.logInfo(
+          `圈子 ${circleId} 账号 ${decoded.username} 重复登录，已断开旧连接`
+        );
+      }
 
       logger.logInfo(
-        `圈子 ${circleId} 新连接: ${decoded.username}, 当前人数: ${room.clients.size}`
+        `圈子 ${circleId} 新连接: ${decoded.username}, 当前在线人数: ${room.users.size}`
       );
 
       this.send(ws, {
@@ -80,15 +105,14 @@ class ChatSocket {
         message: "连接成功",
         circleId: circleId,
         username: decoded.username,
-        nickname: decoded?.nickname || decoded.username,
-        userCount: room.clients.size,
+        nickname: ws.nickname,
+        userCount: room.users.size,
         timestamp: new Date().toISOString()
       });
 
-      this.broadcastSystem(
-        circleId,
-        `${decoded?.nickname || decoded.username} 加入了聊天`
-      );
+      if (isFirstConnection) {
+        this.broadcastSystem(circleId, `${ws.nickname} 加入了聊天`);
+      }
       this.updateUserList(circleId);
 
       ws.on("message", data => {
@@ -175,22 +199,25 @@ class ChatSocket {
 
         if (room) {
           const clientInfo = room.clients.get(ws);
-          const username = room.users.get(ws);
+          const current = room.users.get(ws.userId);
+          // 只有当前注册的连接才是该账号的在线会话，被顶替的旧连接不重复广播离开
+          const isCurrentConnection = current && current.ws === ws;
 
-          if (username) {
+          if (clientInfo) {
+            room.clients.delete(ws);
+          }
+
+          if (isCurrentConnection) {
+            room.users.delete(ws.userId);
             this.broadcastSystem(
               circleId,
               `${ws?.nickname || ws.username} 离开了聊天`
             );
-            room.users.delete(ws);
             this.updateUserList(circleId);
-            logger.logInfo(`圈子 ${circleId} 用户 ${username} 断开连接`);
-          }
-
-          if (clientInfo) {
-            room.clients.delete(ws);
+            logger.logInfo(`圈子 ${circleId} 用户 ${ws.username} 断开连接`);
+          } else if (clientInfo) {
             logger.logInfo(
-              `圈子 ${circleId} 客户端 ${clientInfo.id} 断开连接, 剩余人数: ${room.clients.size}`
+              `圈子 ${circleId} 用户 ${ws.username} 的旧连接已断开(code: ${code})`
             );
           }
 
@@ -263,9 +290,10 @@ class ChatSocket {
     const room = this.rooms.get(circleId);
     if (!room) return;
 
-    const userList = Array.from(room.users.entries()).map(([ws, username]) => ({
-      username: username,
-      nickname: room.clients.get(ws)?.nickname || username
+    const userList = Array.from(room.users.values()).map(user => ({
+      id: user.id,
+      username: user.username,
+      nickname: user.nickname
     }));
 
     this.broadcastAll(circleId, {

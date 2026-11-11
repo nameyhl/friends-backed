@@ -104,6 +104,25 @@ export const avatarMulter = multer.diskStorage({
   }
 });
 
+// 活动相册图片（D3-1/A21）：uploads/activity/{activityId}/album/
+export const activityPhotoMulter = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const activityId = req.params.id;
+    const uploadDir = process.env.UPLOAD_DIR || "./uploads";
+    const albumDir = `${uploadDir}/activity/${activityId}/album`;
+    if (!fs.existsSync(albumDir)) {
+      fs.mkdirSync(albumDir, { recursive: true });
+    }
+    cb(null, albumDir);
+  },
+  filename: (req, file, cb) => {
+    const extname = file.originalname.toLowerCase().match(/\.[0-9a-z]+$/);
+    const fileExt = extname ? extname[0] : "";
+    const random = Math.random().toString(36).slice(2, 10);
+    cb(null, `${file.fieldname}-${Date.now()}-${random}${fileExt}`);
+  }
+});
+
 // 活动封面图片
 export const activityMulter = multer.diskStorage({
   destination: (req, file, cb) => {

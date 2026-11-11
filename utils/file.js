@@ -11,6 +11,15 @@ let uploadDir = path.resolve(
   process.env.UPLOAD_DIR || "./uploads"
 );
 
+/**
+ * 把 /file/xxx 形式的访问路径解析为上传目录下的绝对路径
+ * @param {string} filePath 访问路径或相对路径
+ * @returns {string} 绝对路径
+ */
+export function resolveUploadPath(filePath = "") {
+  return path.resolve(uploadDir, String(filePath).replace(/^\/?file\//, ""));
+}
+
 export async function deleteFile(filePath) {
   try {
     const fullPath = path.resolve(uploadDir, filePath.replace(/\/file\//, ""));

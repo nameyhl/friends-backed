@@ -43,6 +43,30 @@ class BindUserDao extends BaseModel {
   }
 
   /**
+   * 查询成员绑定记录（含角色）
+   * @param {*} circleId 圈子ID
+   * @param {*} userId 用户ID
+   */
+  async getMember(circleId, userId) {
+    const sql = `SELECT * FROM ${this.tableName}
+      WHERE circleId = ? AND userId = ? AND isDelete = 0`;
+    const rows = await this.querySql(sql, [circleId, userId]);
+    return rows[0] || null;
+  }
+
+  /**
+   * 更新成员角色（admin/member）
+   * @param {*} circleId 圈子ID
+   * @param {*} userId 用户ID
+   * @param {*} role 角色
+   */
+  async updateRole(circleId, userId, role) {
+    const sql = `UPDATE ${this.tableName} SET role = ?
+      WHERE circleId = ? AND userId = ? AND isDelete = 0`;
+    return await this.executeSql(sql, [role, circleId, userId]);
+  }
+
+  /**
    * 修改表的isDelete字段
    * @param {*} id 记录ID
    * @param {*} data 更新数据

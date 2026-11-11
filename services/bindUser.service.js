@@ -1,9 +1,13 @@
 import BindUserDao from "../dao/bindUser.dao.js";
+import CircleModel from "../dao/circle.dao.js";
 import { v4 as uuidv4 } from "uuid";
+import { BizError } from "../configs/errors.js";
+import { BIZ } from "../configs/bizCode.js";
 
 class BindUserService {
   constructor() {
     this.bindUserDao = new BindUserDao();
+    this.circleModel = new CircleModel();
   }
 
   /**
@@ -76,7 +80,52 @@ class BindUserService {
    * @returns 查询结果
    */
   async getCircleUserList(circleId) {
-    return await this.bindUserDao.getCircleUserList(circleId);
+    const list = await this.bindUserDao.getCircleUserList(circleId);
+    // 圈主以 circle.creator 为准（R13），其余展示 user_circle.role
+    return list.map(item => ({
+      ...item,
+      role:
+        item.circleCreator && item.circleCreator === item.userId
+          ? "owner"
+          : item.role === "admin"
+            ? "admin"
+            : "member"
+    }));
+  }
+
+  /**
+   * 变更成员角色（D7-2，仅圈主可操作）
+   * 中间件每次请求实时读库，角色变更无需重新登录即可生效
+   * @param {*} params { circleId, operatorId, userId, role }
+   */
+  async updateRole({ circleId, operatorId, userId, role }) {
+    if (!circleId) throw new BizError(BIZ.MISSING_CIRCLE_ID);
+    if (!["admin", "member"].includes(role)) {
+      throw new BizError(BIZ.VALIDATION, "角色只能是 admin 或 member");
+    }
+
+    const operator = await this.circleModel.getCircleRole(
+      circleId,
+      operatorId
+    );
+    if (!operator) throw new BizError(BIZ.CIRCLE_NOT_FOUND);
+    if (!operator.isMember) throw new BizError(BIZ.CIRCLE_NOT_MEMBER);
+    if (operator.role !== "owner") {
+      throw new BizError(BIZ.ROLE_NOT_ENOUGH, "只有圈主可以变更成员角色");
+    }
+
+    const target = await this.circleModel.getCircleRole(circleId, userId);
+    if (!target) throw new BizError(BIZ.CIRCLE_NOT_FOUND);
+    if (!target.isMember) throw new BizError(BIZ.NOT_FOUND, "该成员不在圈子中");
+    if (target.role === "owner") {
+      throw new BizError(BIZ.VALIDATION, "圈主角色不可变更");
+    }
+
+    const member = await this.bindUserDao.getMember(circleId, userId);
+    if (!member) throw new BizError(BIZ.NOT_FOUND, "该成员不在圈子中");
+
+    await this.bindUserDao.updateRole(circleId, userId, role);
+    return { circleId, userId, role };
   }
   /**
    * 解绑用户

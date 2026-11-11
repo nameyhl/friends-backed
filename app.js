@@ -22,6 +22,8 @@ dotenv.config({ path: envPath });
   const logger = new LoggerConfig();
 
   const appRoute = (await import("./routes/app.js")).default;
+  const reqIdMiddleware = (await import("./middlewares/reqId.middleware.js")).default;
+  const { notFoundHandler, errorHandler } = await import("./middlewares/error.middleware.js");
 
   const app = express.default();
   const port = process.env.PORT || 3000;
@@ -30,6 +32,7 @@ dotenv.config({ path: envPath });
   app.use(cors.default());
   app.use(express.default.json());
   app.use(express.default.urlencoded({ extended: true }));
+  app.use(reqIdMiddleware);
 
   // 静态文件服务 - 提供上传文件的访问
   const uploadDir = resolve(__dirname, process.env.UPLOAD_DIR || "./uploads");
@@ -40,6 +43,10 @@ dotenv.config({ path: envPath });
     res.send("Hello, Friends Backend!");
   });
   app.use("/api", appRoute);
+
+  // 兜底：未命中路由 → 404/40400；异常 → 对应业务码
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   const server = app.listen(port, () => {
     console.log(`当前环境: ${env}`);

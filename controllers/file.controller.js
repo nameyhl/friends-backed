@@ -57,7 +57,10 @@ class FileController {
    */
   async getFile(req, res) {
     try {
-      const fileContent = await this.fileService.getFile(req.circleId);
+      const fileContent = await this.fileService.getFile(
+        req.circleId,
+        req.user?.id
+      );
       new Response(res).success(fileContent);
     } catch (error) {
       // 记录错误日志
@@ -74,7 +77,10 @@ class FileController {
    */
   async getPictureTime(req, res) {
     try {
-      const pictureTime = await this.fileService.getPictureTime(req.circleId);
+      const pictureTime = await this.fileService.getPictureTime(
+        req.circleId,
+        req.user?.id
+      );
       new Response(res).success(pictureTime);
     } catch (error) {
       // 记录错误日志
@@ -92,7 +98,8 @@ class FileController {
     try {
       const pictureList = await this.fileService.getPictureList(
         req.circleId,
-        req.query
+        req.query,
+        req.user?.id
       );
       new Response(res).success(pictureList);
     } catch (error) {
@@ -112,11 +119,26 @@ class FileController {
     try {
       const circleMapId = req.params.circleMapId;
       const pictureList = await this.fileService.getPictureByCircleMapId(
-        circleMapId
+        circleMapId,
+        req.circleId,
+        req.user?.id
       );
       new Response(res).success(pictureList);
     } catch (error) {
-      // 记录错误日志
+      logger.logError(error.message);
+      new Response(res).error(error.message);
+    }
+  }
+
+  async getScopedPictures(req, res) {
+    try {
+      const result = await this.fileService.getScopedPictures(
+        req.circleId,
+        req.query,
+        req.user?.id
+      );
+      new Response(res).success(result);
+    } catch (error) {
       logger.logError(error.message);
       new Response(res).error(error.message);
     }

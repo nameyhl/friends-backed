@@ -57,5 +57,8 @@ router.get("/getPictureList", jwtConfig.verify, (req, res) => {
 router.get("/getPictureByCircleMapId/:circleMapId", (req, res) => {
   fileController.getPictureByCircleMapId(req, res);
 });
+router.get("/getScopedPictures", (req, res) => {
+  fileController.getScopedPictures(req, res);
+});
 
 export default router;

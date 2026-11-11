@@ -100,6 +100,36 @@ class CircleModel extends BaseModel {
   }
 
   /**
+   * 解析用户在指定圈子的角色
+   * 圈主以 circle.creator 为准（R13），管理员/成员读 user_circle.role
+   * @param {*} circleId 圈子ID
+   * @param {*} userId 用户ID
+   * @returns { role, isMember } 圈子不存在返回 null
+   */
+  async getCircleRole(circleId, userId) {
+    const sql = `SELECT c.id, c.creator, uc.role AS memberRole
+      FROM circle c
+      LEFT JOIN user_circle uc
+        ON uc.circleId = c.id AND uc.userId = ? AND uc.isDelete = 0
+      WHERE c.id = ? AND c.isDelete = 0`;
+    const rows = await this.querySql(sql, [userId, circleId]);
+    if (!rows.length) return null;
+
+    const row = rows[0];
+    if (row.creator === userId) {
+      return { circleId, role: "owner", isMember: true };
+    }
+    if (!row.memberRole) {
+      return { circleId, role: null, isMember: false };
+    }
+    return {
+      circleId,
+      role: row.memberRole === "admin" ? "admin" : "member",
+      isMember: true
+    };
+  }
+
+  /**
    * 通过circleId获取圈子下所有的用户
    * @param {*} circleId 圈子ID
    * @returns 圈子下所有的用户数组

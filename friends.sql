@@ -11,11 +11,82 @@
  Target Server Version : 80040 (8.0.40)
  File Encoding         : 65001
 
- Date: 28/07/2026 17:58:27
+ Date: 11/11/2026 17:56:34
 */
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
+
+-- ----------------------------
+-- Table structure for activity
+-- ----------------------------
+DROP TABLE IF EXISTS `activity`;
+CREATE TABLE `activity`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动id',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动名称',
+  `invitees` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '参与人',
+  `startTime` datetime NOT NULL COMMENT '开始时间',
+  `endTime` datetime NOT NULL COMMENT '结束时间',
+  `location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动地点',
+  `locationLngLat` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动经纬度',
+  `type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '活动类型',
+  `cover` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '活动封面',
+  `detail` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '活动详情',
+  `creator` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '创建人id',
+  `circleId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id',
+  `createdAt` datetime NOT NULL COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL COMMENT '修改时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for activity_photo
+-- ----------------------------
+DROP TABLE IF EXISTS `activity_photo`;
+CREATE TABLE `activity_photo`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '关联id（应用层生成）',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id（冗余，跨圈校验）',
+  `activityId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动id → activity.id',
+  `fileId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '文件id → files.id',
+  `userId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '上传人id → user.id',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '恒为0（本表物理删除，仅兼容 BaseModel）',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_activity_file`(`activityId` ASC, `fileId` ASC) USING BTREE,
+  INDEX `idx_activity_created`(`activityId` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_file`(`fileId` ASC) USING BTREE,
+  INDEX `fk_activity_photo_circle`(`circleId` ASC) USING BTREE,
+  INDEX `fk_activity_photo_user`(`userId` ASC) USING BTREE,
+  CONSTRAINT `fk_activity_photo_activity` FOREIGN KEY (`activityId`) REFERENCES `activity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_activity_photo_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_activity_photo_file` FOREIGN KEY (`fileId`) REFERENCES `files` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_activity_photo_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '活动照片关联（F3/D3-1，物理删除）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for ai_action
+-- ----------------------------
+DROP TABLE IF EXISTS `ai_action`;
+CREATE TABLE `ai_action`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '服务端签发的操作 ID',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子 ID',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '发起人（仅本人可确认/取消）',
+  `type` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'create_map_point|save_store|create_activity|create_food_vote',
+  `payload` json NOT NULL COMMENT '待写入字段（模型提议，用户可确认）',
+  `sourceText` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '触发该提议的用户原话（裁剪）',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'pending' COMMENT 'pending|confirmed|cancelled|expired',
+  `entityId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '确认后落库的实体 ID',
+  `expireAt` datetime NOT NULL COMMENT '过期时间（创建后 10 分钟）',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `isDelete` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_user_status`(`userId` ASC, `status` ASC) USING BTREE,
+  INDEX `idx_circle`(`circleId` ASC) USING BTREE,
+  INDEX `idx_status_expire`(`status` ASC, `expireAt` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = 'AI 助手待确认操作' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for circle
@@ -32,14 +103,29 @@ CREATE TABLE `circle`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `creator`(`creator` ASC) USING BTREE,
   CONSTRAINT `creator` FOREIGN KEY (`creator`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of circle
+-- Table structure for circle_announcement
 -- ----------------------------
-INSERT INTO `circle` VALUES ('3b058910-976c-4e4f-bb5a-f2fb26f49f11', 'test-admin', '大体功能实现，现在测试整个流程', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-13 16:46:49', '2026-07-13 16:46:49', 0);
-INSERT INTO `circle` VALUES ('548dc7cb-3644-4a11-8ef9-48880598dcc2', '121231231313', '', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-13 17:40:19', '2026-07-13 17:40:19', 1);
-INSERT INTO `circle` VALUES ('80e5f1b5-d39e-4822-b827-7641329e373f', 'test-admin2', '1234567', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '2026-07-27 15:05:53', '2026-07-27 15:05:53', 0);
+DROP TABLE IF EXISTS `circle_announcement`;
+CREATE TABLE `circle_announcement`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '公告id（应用层生成）',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id',
+  `creatorId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '发布人id',
+  `content` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '公告内容',
+  `pinned` int NOT NULL DEFAULT 0 COMMENT '是否置顶0否 1是（每圈最多1条由应用层保证）',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除 1：已删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_circle_pinned`(`circleId` ASC, `pinned` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `fk_ann_creator`(`creatorId` ASC) USING BTREE,
+  CONSTRAINT `fk_ann_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_ann_creator` FOREIGN KEY (`creatorId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_ann_content` CHECK (char_length(`content`) >= 1),
+  CONSTRAINT `ck_ann_pinned` CHECK (`pinned` in (0,1))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '圈子公告（F7/D7-1）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for circle_map
@@ -53,23 +139,54 @@ CREATE TABLE `circle_map`  (
   `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '地址',
   `creator` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '创建者ID',
   `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '描述',
-  `createdAt` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '创建时间',
+  `createdAt` datetime NOT NULL COMMENT '创建时间',
   `updatedAt` datetime NOT NULL COMMENT '更新时间',
   `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除，1：已删除',
+  `province` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '省/自治区/直辖市',
+  `city` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '城市',
+  `district` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '区/县',
+  `township` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '乡镇/街道',
+  `street` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '街道详情',
+  `formatted_address` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '高德格式化地址',
+  `location_level` enum('city','street') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'city' COMMENT '地址粒度',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '点位名称；活动点取活动名，空时响应回退 address',
+  `lat` decimal(10, 7) NULL DEFAULT NULL COMMENT '纬度（数字，活动点由 regeo/解析写入）',
+  `lng` decimal(10, 7) NULL DEFAULT NULL COMMENT '经度（数字，活动点由 regeo/解析写入）',
+  `geoStatus` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '地址补全状态 0未尝试 1成功 2失败',
+  `geoRetry` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '地址补全失败重试次数',
+  `geoUpdatedAt` datetime NULL DEFAULT NULL COMMENT '地址补全最近一次尝试时间',
+  `source` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'manual' COMMENT 'manual手创|activity活动|ai AI',
+  `sourceId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '来源实体id；手创为 NULL',
+  `visibility` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'circle' COMMENT '可见范围：circle 圈子全员 / self 仅自己 / custom 指定成员',
+  `sourceUq` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci GENERATED ALWAYS AS ((case when (`source` = _utf8mb4'activity') then concat(_utf8mb4'activity:',`sourceId`) else NULL end)) STORED COMMENT '来源幂等生成列；仅 activity 参与唯一约束' NULL,
   PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_source_uq`(`sourceUq` ASC) USING BTREE,
   INDEX `circleId`(`circleId` ASC) USING BTREE,
-  CONSTRAINT `circleId` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+  INDEX `idx_circle_map_circle_city`(`circleId` ASC, `city` ASC) USING BTREE,
+  INDEX `idx_circle_map_circle_location`(`circleId` ASC, `district` ASC, `township` ASC) USING BTREE,
+  INDEX `idx_circle_map_circle_created`(`circleId` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_circle_source`(`circleId` ASC, `source` ASC, `sourceId` ASC) USING BTREE,
+  CONSTRAINT `circleId` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_circle_map_source` CHECK (`source` in (_utf8mb4'manual',_utf8mb4'activity',_utf8mb4'ai'))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of circle_map
+-- Table structure for circle_map_visibility
 -- ----------------------------
-INSERT INTO `circle_map` VALUES ('1783935651255', '548dc7cb-3644-4a11-8ef9-48880598dcc2', '35.494532', '102.10153', '青海省黄南藏族自治州', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', NULL, '2026-07-13 17:40:51', '2026-07-13 17:40:51', 1);
-INSERT INTO `circle_map` VALUES ('1783935654062', '548dc7cb-3644-4a11-8ef9-48880598dcc2', '36.948003', '110.407194', '陕西省延安市', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', NULL, '2026-07-13 17:40:54', '2026-07-13 17:40:54', 1);
-INSERT INTO `circle_map` VALUES ('1784009790016', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', '30.71193', '104.100987', '四川省成都市', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '在成都得第一个家', '2026-07-14 14:16:30', '2026-07-14 14:16:30', 1);
-INSERT INTO `circle_map` VALUES ('1784009976891', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', '30.711724', '104.100849', '四川省成都市', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '在成都得第一个家', '2026-07-14 14:19:36', '2026-07-14 14:19:36', 1);
-INSERT INTO `circle_map` VALUES ('1784010099546', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', '30.71172', '104.100829', '四川省成都市', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '成都得第一个家', '2026-07-14 14:21:39', '2026-07-14 14:21:39', 0);
-INSERT INTO `circle_map` VALUES ('1784017483161', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', '38.851527', '121.51762', '辽宁省大连市', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '大连第一个住得地方\n', '2026-07-14 16:24:43', '2026-07-14 16:24:43', 0);
+DROP TABLE IF EXISTS `circle_map_visibility`;
+CREATE TABLE `circle_map_visibility`  (
+  `id` varchar(210) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '授权记录id（circleMapId_userId）',
+  `circleMapId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '地点id → circle_map.id',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '可见成员id → user.id',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '逻辑删除 0未删 1已删',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_map_user`(`circleMapId` ASC, `userId` ASC) USING BTREE,
+  INDEX `idx_user`(`userId` ASC, `isDelete` ASC) USING BTREE,
+  CONSTRAINT `fk_cmv_point` FOREIGN KEY (`circleMapId`) REFERENCES `circle_map` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_cmv_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '地点指定成员可见授权（F8）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for files
@@ -85,16 +202,99 @@ CREATE TABLE `files`  (
   `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '文件路径',
   `uploader` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '上传人',
   `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '描述',
+  `thumbPath` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '缩略图路径；NULL 时前端回退 path',
+  `width` int NULL DEFAULT NULL COMMENT '原图宽度（px）',
+  `height` int NULL DEFAULT NULL COMMENT '原图高度（px）',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of files
+-- Table structure for food_vote
 -- ----------------------------
-INSERT INTO `files` VALUES ('1783935670440', '1783935651255', 1, NULL, '2026-07-02 00:00:00', '2026-07-13 17:41:10', '/file/1783935651255/file-17839356703762.png', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
-INSERT INTO `files` VALUES ('1783935677271', '1783935654062', 1, NULL, '2026-07-25 00:00:00', '2026-07-13 17:41:17', '/file/1783935654062/file-17839356771571.jpg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
-INSERT INTO `files` VALUES ('1783935677770', '1783935654062', 1, NULL, '2026-07-25 00:00:00', '2026-07-13 17:41:17', '/file/1783935654062/file-17839356777591.jpg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '');
-INSERT INTO `files` VALUES ('1785230993043', '1784010099546', 0, NULL, '2026-07-28 17:29:52', '2026-07-28 17:29:53', '/file/1784010099546/file-1785230993039å¤´å.jpeg', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '111');
+DROP TABLE IF EXISTS `food_vote`;
+CREATE TABLE `food_vote`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '投票id（应用层生成）',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id',
+  `creatorId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '发起人id',
+  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '' COMMENT '投票标题',
+  `circleMapId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '发起时的地点上下文（D4-2 用它把所选店铺坐标带回地图）',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'open' COMMENT 'open进行中|closed已结束',
+  `deadline` datetime NOT NULL COMMENT '截止时间（默认 now+24h）',
+  `closedAt` datetime NULL DEFAULT NULL COMMENT '结束时间',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除 1：已删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_circle_status_created`(`circleId` ASC, `status` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_creator`(`creatorId` ASC) USING BTREE,
+  CONSTRAINT `fk_vote_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_vote_creator` FOREIGN KEY (`creatorId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_vote_status` CHECK (`status` in (_utf8mb4'open',_utf8mb4'closed'))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '吃什么投票（F4）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for food_vote_option
+-- ----------------------------
+DROP TABLE IF EXISTS `food_vote_option`;
+CREATE TABLE `food_vote_option`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '选项id（应用层生成）',
+  `voteId` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '投票id',
+  `storeId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '店铺id → light_store.id',
+  `storeName` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '' COMMENT '店铺名称快照',
+  `storeCity` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '店铺城市快照',
+  `storeAddress` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '店铺地址快照',
+  `sortNo` int NOT NULL DEFAULT 0 COMMENT '展示顺序',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除 1：已删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_vote_store`(`voteId` ASC, `storeId` ASC) USING BTREE,
+  INDEX `idx_vote`(`voteId` ASC, `sortNo` ASC) USING BTREE,
+  INDEX `idx_store`(`storeId` ASC) USING BTREE,
+  CONSTRAINT `fk_option_store` FOREIGN KEY (`storeId`) REFERENCES `light_store` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_option_vote` FOREIGN KEY (`voteId`) REFERENCES `food_vote` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '吃什么投票选项（F4）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for food_vote_participant
+-- ----------------------------
+DROP TABLE IF EXISTS `food_vote_participant`;
+CREATE TABLE `food_vote_participant`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '参与人记录id（应用层生成）',
+  `voteId` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '投票id',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '参与人id',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除 1：已删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_vote_participant`(`voteId` ASC, `userId` ASC) USING BTREE,
+  INDEX `idx_participant_user`(`userId` ASC, `isDelete` ASC) USING BTREE,
+  INDEX `idx_participant_vote`(`voteId` ASC) USING BTREE,
+  CONSTRAINT `fk_participant_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_participant_vote` FOREIGN KEY (`voteId`) REFERENCES `food_vote` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '约饭投票参与人（仅参与人+发起人可投票）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for food_vote_record
+-- ----------------------------
+DROP TABLE IF EXISTS `food_vote_record`;
+CREATE TABLE `food_vote_record`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '记录id（应用层生成）',
+  `voteId` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '投票id',
+  `optionId` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '选项id',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '投票人id',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除 1：已删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_vote_user`(`voteId` ASC, `userId` ASC) USING BTREE,
+  INDEX `idx_vote_option`(`voteId` ASC, `optionId` ASC, `isDelete` ASC) USING BTREE,
+  INDEX `idx_option`(`optionId` ASC) USING BTREE,
+  INDEX `idx_user`(`userId` ASC) USING BTREE,
+  CONSTRAINT `fk_record_option` FOREIGN KEY (`optionId`) REFERENCES `food_vote_option` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_record_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_record_vote` FOREIGN KEY (`voteId`) REFERENCES `food_vote` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '吃什么投票记录（F4，一人一票）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for light_store
@@ -113,18 +313,95 @@ CREATE TABLE `light_store`  (
   `comment` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '小组评价',
   `creatorId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '创建人id',
   `partner` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'collected' COMMENT '收藏状态：collected 已收藏 / pending 投票中待定',
   `circleMapId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '点亮的map',
   `createdAt` datetime NULL DEFAULT NULL COMMENT '创建时间',
   `updatedAt` datetime NULL DEFAULT NULL COMMENT '修改时间',
   `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of light_store
+-- Table structure for map_point_comment
 -- ----------------------------
-INSERT INTO `light_store` VALUES ('1784084238896', '李眼镜挞挞面馆(成都店)', '104.100545,30.711243', '周一至周日 07:00-22:00', '4.6', '双水碾街道荆翠南一街22号', NULL, '[{\"title\":[],\"url\":\"https://store.is.autonavi.com/showpic/3b9b5af065f1841b0000002746588060?type=pic\"},{\"title\":[],\"url\":\"https://aos-comment.amap.com/B0J1HHB07O/comment/20260317-e4cae01fad4465f85ad0071f-7990nmWL0Jh65dE6UVqpe4.jpg\"},{\"title\":[],\"url\":\"https://aos-comment.amap.com/comment/content_service__1772786576839_74398451_1772786643081_55808578.jpg\"}]', '一根面,挞挞面', '拉完了', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', NULL, '1784010099546', '2026-07-15 10:57:18', '2026-07-15 10:57:18', 0);
-INSERT INTO `light_store` VALUES ('1784085060325', '尚品蛙蛙鸡冷锅鱼', '104.104639,30.713805', '周一至周日 10:00-00:30 2026-02-14至2026-02-18 周一至周日 全天关闭', '4.5', '昭觉寺南路280号附10(动物园地铁站B口步行80米)', NULL, '[{\"title\":[],\"url\":\"https://aos-comment.amap.com/B0IR4M05BA/comment/20260311-e8f7146a94ece834f83f6f2b-9ppaI3LnGfI8YFtErYHQJn.jpg\"},{\"title\":[],\"url\":\"https://aos-comment.amap.com/B0IR4M05BA/comment/content_media_external_file_150494_ss__1747737263918_90572365.jpg\"},{\"title\":[],\"url\":\"https://aos-comment.amap.com/B0IR4M05BA/comment/content_media_external_images_media_33922_1738395997689_97328917.jpg\"}]', '冷锅鱼,猪蹄,美蛙', '拉完了', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', NULL, '1784010099546', '2026-07-15 11:11:00', '2026-07-15 11:11:00', 0);
+DROP TABLE IF EXISTS `map_point_comment`;
+CREATE TABLE `map_point_comment`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '评论id（应用层生成）',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id（冗余，跨圈校验 + 清理）',
+  `circleMapId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '地点id → circle_map.id',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '评论人id → user.id',
+  `content` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '评论正文，上限200字符',
+  `isAnonymous` tinyint NOT NULL DEFAULT 0 COMMENT '是否匿名评论 0否 1是',
+  `anonymousName` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '匿名名称（isAnonymous=1 时的展示名）',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '逻辑删除 0未删 1已删',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_point_created`(`circleMapId` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_circle_created`(`circleId` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_user`(`userId` ASC) USING BTREE,
+  CONSTRAINT `fk_comment_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_comment_point` FOREIGN KEY (`circleMapId`) REFERENCES `circle_map` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_comment_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_comment_content` CHECK (char_length(`content`) >= 1)
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '地点评论（F1）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for map_point_reaction
+-- ----------------------------
+DROP TABLE IF EXISTS `map_point_reaction`;
+CREATE TABLE `map_point_reaction`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '反应id',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '圈子id（冗余，跨圈校验）',
+  `circleMapId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '地点id → circle_map.id',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户id → user.id',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'want' COMMENT 'want想去|like点赞',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次反应时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最近一次切换时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '1=已取消；切换不新增行',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_point_user_type`(`circleMapId` ASC, `userId` ASC, `type` ASC) USING BTREE,
+  INDEX `idx_point_type`(`circleMapId` ASC, `type` ASC, `isDelete` ASC) USING BTREE,
+  INDEX `idx_user`(`userId` ASC, `type` ASC, `isDelete` ASC) USING BTREE,
+  INDEX `fk_reaction_circle`(`circleId` ASC) USING BTREE,
+  CONSTRAINT `fk_reaction_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_reaction_point` FOREIGN KEY (`circleMapId`) REFERENCES `circle_map` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_reaction_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_reaction_type` CHECK (`type` in (_utf8mb4'want',_utf8mb4'like'))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '地点想去/点赞（F1）' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for notification
+-- ----------------------------
+DROP TABLE IF EXISTS `notification`;
+CREATE TABLE `notification`  (
+  `id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '消息id',
+  `circleId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '消息所属圈子id（严格圈内隔离）',
+  `userId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '收件人id → user.id（注意：本表 userId 是收件人）',
+  `actorId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '触发者id → user.id；系统消息为 NULL',
+  `type` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'comment|want|activity_invite|activity_status|circle_join|system',
+  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '动作描述（写入时固化）',
+  `content` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '' COMMENT '摘要（写入时固化）',
+  `targetType` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'none' COMMENT 'activity|circleMap|circle|none',
+  `targetId` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT '' COMMENT '目标实体id（多态，不建外键）',
+  `dedupeKey` varchar(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '幂等键；NULL=不去重（必须写 NULL，不能写空串）',
+  `isRead` tinyint UNSIGNED NOT NULL DEFAULT 0 COMMENT '0未读 1已读',
+  `readAt` datetime NULL DEFAULT NULL COMMENT '标记已读时间',
+  `createdAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `isDelete` int NOT NULL DEFAULT 0 COMMENT '逻辑删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_user_dedupe`(`userId` ASC, `dedupeKey` ASC) USING BTREE,
+  INDEX `idx_user_circle_created`(`userId` ASC, `circleId` ASC, `isDelete` ASC, `createdAt` ASC, `id` ASC, `type` ASC) USING BTREE,
+  INDEX `idx_user_circle_read`(`userId` ASC, `circleId` ASC, `isRead` ASC, `isDelete` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_circle_created`(`circleId` ASC, `createdAt` ASC, `id` ASC) USING BTREE,
+  INDEX `idx_actor`(`actorId` ASC) USING BTREE,
+  CONSTRAINT `fk_notif_actor` FOREIGN KEY (`actorId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_notif_circle` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_notif_user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_notif_isread` CHECK (`isRead` in (0,1)),
+  CONSTRAINT `ck_notif_type` CHECK (`type` in (_utf8mb4'comment',_utf8mb4'want',_utf8mb4'activity_invite',_utf8mb4'activity_status',_utf8mb4'circle_join',_utf8mb4'system'))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '统一消息中心（F2）' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for user
@@ -137,21 +414,35 @@ CREATE TABLE `user`  (
   `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '用户邮箱',
   `phone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '电话号码',
   `nickname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '用户昵称',
-  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '投降',
+  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '头像\r\n',
   `bio` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '个人简介',
   `createdAt` datetime NULL DEFAULT NULL COMMENT '创建时间',
   `updatedAt` datetime NULL DEFAULT NULL COMMENT '修改时间',
   `isDelete` int UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否删除1：删除，0：未删除',
   `isSuperAdmin` int NOT NULL DEFAULT 0 COMMENT '是否是超级管理管，后续可能变为权限控制相关',
+  `selfStyle` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '用户口味',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of user
+-- Table structure for user_activity
 -- ----------------------------
-INSERT INTO `user` VALUES ('7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 'admin', '$2b$10$/d8uiA6.Upca5CoO3lWRpe7uCPeGakIXhREb7/NLSRcvU1zO896XG', '111', '11111', '超级管理员', NULL, NULL, NULL, '2026-07-28 17:57:09', 0, 1);
-INSERT INTO `user` VALUES ('d240da31-aa0f-45cc-bebf-c66468120cd9', 'user1', '$2b$10$T6V5GkwkwELMwp5GUEUza.uC2KmJ6wu1s56GG5HkQed6jo5KUk9dm', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
-INSERT INTO `user` VALUES ('eaf8df30-eeaf-477a-9d73-f4d02be1373a', 'user2', '$2b$10$cx1slRFhT3HgfbINrfFiwuC3X3xdj5VqSdv3v4WGBPOIajaSwwfYq', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0);
+DROP TABLE IF EXISTS `user_activity`;
+CREATE TABLE `user_activity`  (
+  `id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '绑定关系id',
+  `userId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '用户id',
+  `activityId` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '活动id',
+  `isDelete` int NOT NULL DEFAULT 0,
+  `createdAt` datetime NULL DEFAULT NULL,
+  `updatedAt` datetime NULL DEFAULT NULL,
+  `isCome` int UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否前往 0 未前往 1 已前往',
+  `isReading` int UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否已读 0 未读 1已读',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `activity`(`activityId` ASC) USING BTREE,
+  INDEX `user`(`userId` ASC) USING BTREE,
+  CONSTRAINT `activity` FOREIGN KEY (`activityId`) REFERENCES `activity` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `user` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for user_circle
@@ -164,22 +455,15 @@ CREATE TABLE `user_circle`  (
   `isDelete` int NOT NULL DEFAULT 0 COMMENT '是否删除0：未删除，1：已删除',
   `createdAt` datetime NOT NULL COMMENT '创建时间',
   `updatedAt` datetime NOT NULL COMMENT '修改时间',
+  `role` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'member' COMMENT '圈子角色 member普通成员|admin管理员|owner圈主（仅展示回填，判权以 circle.creator 为准）',
   PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_user_circle`(`userId` ASC, `circleId` ASC) USING BTREE,
   INDEX `userId`(`userId` ASC) USING BTREE,
   INDEX `circle_Id`(`circleId` ASC) USING BTREE,
   CONSTRAINT `circle_Id` FOREIGN KEY (`circleId`) REFERENCES `circle` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `userId` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Records of user_circle
--- ----------------------------
-INSERT INTO `user_circle` VALUES ('183521e5-4419-4bda-9a4c-68a651a5aaf5', 'd240da31-aa0f-45cc-bebf-c66468120cd9', '80e5f1b5-d39e-4822-b827-7641329e373f', 1, '2026-07-27 16:17:18', '2026-07-27 16:17:18');
-INSERT INTO `user_circle` VALUES ('2cbe53c5-5aee-45c9-a751-0c2441a389bc', 'd240da31-aa0f-45cc-bebf-c66468120cd9', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
-INSERT INTO `user_circle` VALUES ('2e95a23d-bb23-4b3f-a326-37dd90932e46', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '548dc7cb-3644-4a11-8ef9-48880598dcc2', 1, '2026-07-13 17:40:30', '2026-07-13 17:40:30');
-INSERT INTO `user_circle` VALUES ('35996c55-37f0-4208-ae95-f5521776aedf', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '80e5f1b5-d39e-4822-b827-7641329e373f', 0, '2026-07-27 15:06:17', '2026-07-27 15:06:17');
-INSERT INTO `user_circle` VALUES ('be0786c2-431e-468c-9c1e-1dc79a3fc3dc', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
-INSERT INTO `user_circle` VALUES ('c411d25d-be14-4c48-9e9b-eea90c2a2b49', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', '3b058910-976c-4e4f-bb5a-f2fb26f49f11', 0, '2026-07-13 16:46:53', '2026-07-13 16:46:53');
+  CONSTRAINT `userId` FOREIGN KEY (`userId`) REFERENCES `user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `ck_user_circle_role` CHECK (`role` in (_utf8mb4'owner',_utf8mb4'admin',_utf8mb4'member'))
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Table structure for user_store_rating
@@ -194,17 +478,13 @@ CREATE TABLE `user_store_rating`  (
   `createdAt` datetime NULL DEFAULT NULL COMMENT '创建时间',
   `updatedAt` datetime NULL DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Records of user_store_rating
+-- View structure for activity_view
 -- ----------------------------
-INSERT INTO `user_store_rating` VALUES ('028969d2-d33e-494e-b24a-85a867208838', 'd240da31-aa0f-45cc-bebf-c66468120cd9', NULL, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
-INSERT INTO `user_store_rating` VALUES ('5d9342b5-f41d-4d32-8808-803afe85c80f', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 4, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
-INSERT INTO `user_store_rating` VALUES ('6dd9d8b1-ada0-4578-ae57-79279ad874ca', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', NULL, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
-INSERT INTO `user_store_rating` VALUES ('88825701-7b78-44ba-9e5b-3ebf51c3bc5a', '7d297cbd-d459-4d5d-b2a7-5eb6e54313ae', 2, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
-INSERT INTO `user_store_rating` VALUES ('9b8889d1-6c89-4cab-853c-eed0737397d2', 'd240da31-aa0f-45cc-bebf-c66468120cd9', NULL, 0, '1784085060325', '2026-07-15 11:11:00', '2026-07-15 11:11:00');
-INSERT INTO `user_store_rating` VALUES ('d671cef7-3670-4ef8-bd93-625be10e6279', 'eaf8df30-eeaf-477a-9d73-f4d02be1373a', NULL, 0, '1784084238896', '2026-07-15 10:57:18', '2026-07-15 10:57:18');
+DROP VIEW IF EXISTS `activity_view`;
+CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `activity_view` AS select `a`.`id` AS `id`,`a`.`name` AS `name`,`a`.`invitees` AS `invitees`,`a`.`startTime` AS `startTime`,`a`.`endTime` AS `endTime`,`a`.`location` AS `location`,`a`.`locationLngLat` AS `locationLngLat`,`a`.`type` AS `type`,`a`.`cover` AS `cover`,`a`.`detail` AS `detail`,`a`.`creator` AS `creator`,`a`.`circleId` AS `circleId`,`a`.`createdAt` AS `createdAt`,`a`.`updatedAt` AS `updatedAt`,`a`.`isDelete` AS `isDelete`,`u`.`username` AS `creatorUsername`,`u`.`nickname` AS `creatorNickname` from ((`activity` `a` left join `user` `u` on((`u`.`id` = `a`.`creator`))) left join `circle` `c` on((`c`.`id` = `a`.`circleId`)));
 
 -- ----------------------------
 -- View structure for circle_user_view
@@ -216,19 +496,25 @@ CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `circle_user_view` AS sel
 -- View structure for file_map_circle_view
 -- ----------------------------
 DROP VIEW IF EXISTS `file_map_circle_view`;
-CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `file_map_circle_view` AS select `f`.`id` AS `id`,`f`.`circleMapId` AS `circleMapId`,`f`.`isDelete` AS `isDelete`,`f`.`name` AS `name`,`f`.`createdAt` AS `createdAt`,`f`.`updatedAt` AS `updatedAt`,`f`.`path` AS `path`,`f`.`uploader` AS `uploader`,`f`.`description` AS `description`,`cm`.`address` AS `address`,`c`.`name` AS `circleName`,`c`.`id` AS `circleId`,`u`.`nickname` AS `nickname`,`u`.`username` AS `username` from (((`files` `f` left join `circle_map` `cm` on((`f`.`circleMapId` = `cm`.`id`))) left join `circle` `c` on((`cm`.`circleId` = `c`.`id`))) left join `user` `u` on((`u`.`id` = `f`.`uploader`)));
+CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `file_map_circle_view` AS select `f`.`id` AS `id`,`f`.`circleMapId` AS `circleMapId`,`f`.`isDelete` AS `isDelete`,`f`.`name` AS `name`,`f`.`createdAt` AS `createdAt`,`f`.`updatedAt` AS `updatedAt`,`f`.`path` AS `path`,`f`.`thumbPath` AS `thumbPath`,`f`.`width` AS `width`,`f`.`height` AS `height`,`f`.`uploader` AS `uploader`,`f`.`description` AS `description`,`cm`.`address` AS `address`,`c`.`name` AS `circleName`,`c`.`id` AS `circleId`,`u`.`nickname` AS `nickname`,`u`.`username` AS `username` from (((`files` `f` left join `circle_map` `cm` on((`f`.`circleMapId` = `cm`.`id`))) left join `circle` `c` on((`cm`.`circleId` = `c`.`id`))) left join `user` `u` on((`u`.`id` = `f`.`uploader`)));
 
 -- ----------------------------
 -- View structure for light_info_view
 -- ----------------------------
 DROP VIEW IF EXISTS `light_info_view`;
-CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `light_info_view` AS select `ls`.`id` AS `id`,`ls`.`name` AS `name`,`ls`.`location` AS `location`,`ls`.`opentime` AS `opentime`,`ls`.`rating` AS `rating`,`ls`.`address` AS `address`,`ls`.`photos` AS `photos`,`ls`.`tags` AS `tags`,`ls`.`comment` AS `comment`,`ls`.`creatorId` AS `creatorId`,`ls`.`partner` AS `partner`,`ls`.`circleMapId` AS `circleMapId`,`ls`.`createdAt` AS `createdAt`,`ls`.`updatedAt` AS `updatedAt`,`ls`.`isDelete` AS `isDelete`,coalesce(avg(`usr`.`rating`),0) AS `recommendIndex` from (`light_store` `ls` left join `user_store_rating` `usr` on((`ls`.`id` = `usr`.`storeId`))) group by `ls`.`id`;
+CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `light_info_view` AS select `ls`.`id` AS `id`,`ls`.`name` AS `name`,`ls`.`location` AS `location`,`ls`.`opentime` AS `opentime`,`ls`.`rating` AS `rating`,`ls`.`address` AS `address`,`ls`.`photos` AS `photos`,`ls`.`tags` AS `tags`,`ls`.`comment` AS `comment`,`ls`.`creatorId` AS `creatorId`,`ls`.`partner` AS `partner`,`ls`.`circleMapId` AS `circleMapId`,`ls`.`status` AS `status`,`ls`.`createdAt` AS `createdAt`,`ls`.`updatedAt` AS `updatedAt`,`ls`.`isDelete` AS `isDelete`,coalesce(avg(`usr`.`rating`),0) AS `recommendIndex` from (`light_store` `ls` left join `user_store_rating` `usr` on((`ls`.`id` = `usr`.`storeId`))) group by `ls`.`id`;
+
+-- ----------------------------
+-- View structure for user_activity_view
+-- ----------------------------
+DROP VIEW IF EXISTS `user_activity_view`;
+CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `user_activity_view` AS select `ua`.`id` AS `id`,`ua`.`userId` AS `userId`,`ua`.`activityId` AS `activityId`,`ua`.`isDelete` AS `isDelete`,`ua`.`createdAt` AS `createdAt`,`ua`.`updatedAt` AS `updatedAt`,`ua`.`isCome` AS `isCome`,`ua`.`isReading` AS `isReading`,`u`.`nickname` AS `nickname`,`u`.`username` AS `username`,`u`.`avatar` AS `avatar`,`a`.`circleId` AS `circleId` from ((`user_activity` `ua` left join `user` `u` on((`u`.`id` = `ua`.`userId`))) left join `activity` `a` on((`a`.`id` = `ua`.`activityId`)));
 
 -- ----------------------------
 -- View structure for user_circle_view
 -- ----------------------------
 DROP VIEW IF EXISTS `user_circle_view`;
-CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `user_circle_view` AS select `uc`.`id` AS `id`,`uc`.`userId` AS `userId`,`uc`.`circleId` AS `circleId`,`uc`.`isDelete` AS `isDelete`,`u`.`username` AS `username`,`u`.`nickname` AS `nickname`,`c`.`name` AS `circleName`,`c`.`description` AS `circleDescription`,`c`.`createdAt` AS `circleCreatedTime` from ((`user_circle` `uc` join `user` `u` on((`uc`.`userId` = `u`.`id`))) join `circle` `c` on((`uc`.`circleId` = `c`.`id`)));
+CREATE ALGORITHM = UNDEFINED SQL SECURITY DEFINER VIEW `user_circle_view` AS select `uc`.`id` AS `id`,`uc`.`userId` AS `userId`,`uc`.`circleId` AS `circleId`,`uc`.`role` AS `role`,`uc`.`isDelete` AS `isDelete`,`uc`.`createdAt` AS `createdAt`,`uc`.`updatedAt` AS `updatedAt`,`u`.`username` AS `username`,`u`.`nickname` AS `nickname`,`c`.`name` AS `circleName`,`c`.`description` AS `circleDescription`,`c`.`creator` AS `circleCreator`,`c`.`createdAt` AS `circleCreatedTime` from ((`user_circle` `uc` join `user` `u` on((`uc`.`userId` = `u`.`id`))) join `circle` `c` on((`uc`.`circleId` = `c`.`id`)));
 
 -- ----------------------------
 -- View structure for user_rating_view

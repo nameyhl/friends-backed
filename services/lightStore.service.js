@@ -54,7 +54,7 @@ class LightStoreService {
         }
       });
 
-      // return await this.lightStoreDao.createStore(lightStore);
+      return storeInfo;
     } catch (error) {
       // 记录错误日志
       throw error;

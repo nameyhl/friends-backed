@@ -31,9 +31,19 @@ export const createCircleValidate = {
 export const createCircleMapValidate = {
   latitude: {
     required: true,
-    validate: null
+    validate: (value) => {
+      const latitude = Number(value);
+      return !Number.isNaN(latitude) && latitude >= -90 && latitude <= 90;
+    }
   },
   longitude: {
+    required: true,
+    validate: (value) => {
+      const longitude = Number(value);
+      return !Number.isNaN(longitude) && longitude >= -180 && longitude <= 180;
+    }
+  },
+  address: {
     required: true,
     validate: null
   }

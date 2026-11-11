@@ -7,10 +7,23 @@ import JWTConfig from "../configs/JWT.config.js";
 const jwtConfig = new JWTConfig();
 
 import multer from "multer";
-import { activityMulter } from "../configs/multer.config.js";
+import {
+  activityMulter,
+  activityPhotoMulter,
+  imageFileFilter
+} from "../configs/multer.config.js";
+import Response from "../configs/response.js";
+import { BIZ } from "../configs/bizCode.js";
 
 const uploadMulter = multer({
   storage: activityMulter
+});
+
+// 活动相册图片（D3-1/A21）：一次一张，thumb 可选，单文件上限 10MB
+const photoMulter = multer({
+  storage: activityPhotoMulter,
+  fileFilter: imageFileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 const router = express.Router();
@@ -42,6 +55,51 @@ router.post("/markRead/:id", jwtConfig.verify, (req, res) => {
 // 到达活动
 router.post("/arrive/:id", jwtConfig.verify, (req, res) => {
   activityController.arriveActivity(req, res);
+});
+
+// 删除活动照片（A22）
+router.delete("/photo/:id", jwtConfig.verify, (req, res) => {
+  activityController.removeActivityPhoto(req, res);
+});
+
+// 活动相册列表（A20）
+router.get("/:id/photos", jwtConfig.verify, (req, res) => {
+  activityController.getActivityPhotos(req, res);
+});
+
+// 上传活动照片（A21）
+router.post(
+  "/:id/photos",
+  jwtConfig.verify,
+  (req, res, next) => {
+    const upload = photoMulter.fields([
+      { name: "file", maxCount: 1 },
+      { name: "thumb", maxCount: 1 }
+    ]);
+    upload(req, res, err => {
+      if (err) {
+        if (err.code === "LIMIT_UNEXPECTED_FILE") {
+          return new Response(res).fail(
+            BIZ.VALIDATION,
+            "仅支持 file 与 thumb 两个上传字段，且各一张"
+          );
+        }
+        return new Response(res).fail(
+          BIZ.VALIDATION,
+          err.message || "文件上传失败"
+        );
+      }
+      next();
+    });
+  },
+  (req, res) => {
+    activityController.addActivityPhoto(req, res);
+  }
+);
+
+// 活动详情（A19）：放在具名路由之后，避免 :id 捕获
+router.get("/:id", jwtConfig.verify, (req, res) => {
+  activityController.getActivityDetail(req, res);
 });
 
 export default router;

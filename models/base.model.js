@@ -6,6 +6,15 @@ class BaseModel {
     this.tableName = tableName;
   }
 
+  /**
+   * 生成业务主键：13 位毫秒 + 6 位随机后缀（避免同毫秒并发撞主键）
+   * @returns {string} 业务主键
+   */
+  static generateId() {
+    const suffix = Math.random().toString().slice(2, 8).padEnd(6, "0");
+    return `${Date.now()}${suffix}`;
+  }
+
   // 事务
   async transaction(callback) {
     return await db.transaction(callback);

@@ -45,8 +45,9 @@ class Database {
     await connection.beginTransaction();
 
     try {
-      await callback(connection);
+      const result = await callback(connection);
       await connection.commit();
+      return result;
     } catch (error) {
       await connection.rollback();
       throw error;

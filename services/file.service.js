@@ -51,13 +51,14 @@ class FileService {
    * @description 用于从数据库中获取文件内容
    */
   // 获取文件
-  async getFile(id) {
+  async getFile(id, userId = "") {
     try {
-      // 1、获取所有点亮的地图
-      const circleMap = await circleMapDao.findById(id);
+      // 1、获取当前用户可见的点亮地图
+      const circleMap = await circleMapDao.findById(id, userId);
       // 2、根据点亮地图查找文件
       for (const item of circleMap) {
-        item.file = await this.fileDao.getFile(item.id);
+        const files = await this.fileDao.getFile(item.id);
+        item.file = files.map(file => this.mapFileRow(file));
       }
       // 3、返回文件内容
       return circleMap;
@@ -67,46 +68,65 @@ class FileService {
   }
 
   /**
+   * 统一图片行映射（A23/§3.1 三处共用）
+   * @param {*} row 原始行
+   * @returns 带 source/activityId/activityName/thumbPath/width/height/date 的图片元素
+   */
+  mapFileRow(row) {
+    const source = row.source || "point";
+    const activityId = row.activityId || "";
+    return {
+      ...row,
+      // A23：point 来源为 circleMapId，activity 来源为 activityId；其余接口保留原 file id
+      id: row.source
+        ? source === "activity"
+          ? activityId
+          : row.circleMapId
+        : row.id,
+      source,
+      activityId,
+      activityName: row.activityName || "",
+      thumbPath: row.thumbPath ?? null,
+      width: row.width ?? null,
+      height: row.height ?? null,
+      date: row.date || this.formatDate(row.createdAt)
+    };
+  }
+
+  /**
+   * 将创建时间格式化为 YYYY-MM-DD
+   * @param {*} value 时间
+   */
+  formatDate(value) {
+    if (!value) return "";
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  /**
    * 获取图片时间
    * @async
    * @function getPictureTime
    * @param {*} id 地图ID
    * @returns {Promise<*>} 图片时间
-   * @description 用于从数据库中获取图片时间
+   * @description 用于从数据库中获取图片时间（地点照片 + 已结束活动照片）
    */
   // 获取图片时间
-  async getPictureTime(id) {
-    // 1、根据点亮地图查找文件说有的时间
-    const TimeList = await this.fileDao.queryViewParams(
-      "file_map_circle_view",
-      {
-        circleId: id
-      },
-      ["createdAt"],
-      "createdAt ASC"
-    );
-    let timeSet = [
-      ...new Set(
-        TimeList.map(item =>
-          item.createdAt.toLocaleString().split(" ")[0].replace(/\//g, "-")
-        )
-      )
-    ];
-
-    return timeSet;
+  async getPictureTime(id, userId = "") {
+    return await this.fileDao.getMemoryDates(id, userId);
   }
 
   // 获取时间范围内的列表
-  async getPictureList(id, data) {
-    // 1、根据点亮地图查找文件说有的时间
-    const pictureList = await this.fileDao.queryView("file_map_circle_view", {
-      circleId: id,
-      createdAt: {
-        gte: data.startTime,
-        lte: data.endTime
-      }
+  async getPictureList(id, data, userId = "") {
+    const rows = await this.fileDao.getMemoryRows(id, {
+      startTime: data?.startTime,
+      endTime: data?.endTime,
+      userId,
     });
-
+    const pictureList = rows.map(row => this.mapFileRow(row));
     const pictureTree = await this.convertToTree(pictureList);
     return pictureTree;
   }
@@ -124,7 +144,7 @@ class FileService {
         obj.file.push(item);
       } else {
         tree.push({
-          id: item.circleMapId,
+          id: item.id,
           address: item.address,
           uploaderName: itemUploader,
           uploader: item.uploader,
@@ -136,18 +156,55 @@ class FileService {
   }
 
   /**
-   * 获取地图下的图片列表
-   * @async
-   * @function getPictureByCircleMapId
+   * 获取地图下的图片列表（D8-1：不可见点位返回空）
    * @param {*} circleMapId 地图ID
+   * @param {*} circleId 圈子ID
+   * @param {*} userId 当前用户ID
    * @returns {Promise<*>} 地图下的图片列表
-   * @description 用于从数据库中获取地图下的图片列表
    */
-  // 获取地图下的图片列表
-  async getPictureByCircleMapId(circleMapId) {
-    return await this.fileDao.queryView("file_map_circle_view", {
+  async getPictureByCircleMapId(circleMapId, circleId = "", userId = "") {
+    if (circleId) {
+      const point = await circleMapDao.findPointForInteraction(
+        circleMapId,
+        circleId,
+        userId
+      );
+      if (!point) return [];
+    }
+    const rows = await this.fileDao.queryView("file_map_circle_view", {
       circleMapId: circleMapId
     });
+    return rows.map(row => this.mapFileRow(row));
+  }
+
+  async getScopedPictures(circleId, query, userId = "") {
+    const limit = Math.min(Math.max(Number.parseInt(query.limit, 10) || 20, 1), 50);
+    let cursor = null;
+    if (query.cursor) {
+      try {
+        cursor = JSON.parse(Buffer.from(query.cursor, "base64url").toString("utf8"));
+      } catch {
+        throw new Error("cursor 参数无效");
+      }
+      if (!cursor?.createdAt || !cursor?.id) throw new Error("cursor 参数无效");
+    }
+
+    const rows = await this.fileDao.getScopedPictures(circleId, {
+      ...query,
+      cursor,
+      limit,
+      userId,
+    });
+    const hasMore = rows.length > limit;
+    const items = rows.slice(0, limit);
+    const last = items[items.length - 1];
+    return {
+      items,
+      hasMore,
+      nextCursor: hasMore && last
+        ? Buffer.from(JSON.stringify({ createdAt: last.createdAt, id: last.id })).toString("base64url")
+        : null,
+    };
   }
 }
 

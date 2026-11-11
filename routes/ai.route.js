@@ -13,5 +13,8 @@ router.post("/auto", jwtConfig.verify, (req, res) => {
 router.post("/stream", jwtConfig.verify, (req, res) => {
   aiController.stream(req, res);
 });
+router.put("/action/:id/cancel", jwtConfig.verify, (req, res) => {
+  aiController.cancelAction(req, res);
+});
 
 export default router;

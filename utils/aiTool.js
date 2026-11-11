@@ -9,8 +9,13 @@ import OpenAI from "openai";
 class AiTool {
   constructor() {
     // 初始化OpenAI客户端
+    const apiKey = process.env.AI_API_KEY
+    if (!apiKey) {
+      throw new Error("AI_API_KEY 未配置")
+    }
+
     this.aiClient = new OpenAI({
-      apiKey: process.env.AI_API_KEY || "sk-97251e3432304bc5b32c986cdc5a7108",
+      apiKey,
       baseURL:
         process.env.AI_BASE_URL ||
         "https://ws-ialg88v3qil8ef4g.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
@@ -151,31 +156,38 @@ class AiTool {
    * @param {Array} messages - 完整消息历史
    * @param {Array} tools - 工具定义列表
    * @param {Function} onChunk - 流式回调函数
-   * @param {boolean} enableSearch - 是否启用联网搜索
+   * @param {Object|boolean} options - { signal, maxTokens, enableSearch }
    * @returns {Promise<Object>} { content, toolCalls, message }
    */
   async chatWithToolsStream(
     messages,
     tools = [],
     onChunk,
-    enableSearch = false
+    options = {}
   ) {
     try {
+      const { enableSearch = false, signal, maxTokens = 800 } =
+        typeof options === "boolean" ? { enableSearch: options } : options;
+
       // 构建请求体
       const requestBody = {
         messages: messages,
         model: process.env.AI_API_MODEL || "qwen3.7-plus",
         tools: tools,
         tool_choice: "auto",
-        stream: true
+        stream: true,
+        max_tokens: maxTokens
       };
 
       if (enableSearch) {
         requestBody.enable_search = true;
       }
 
-      // 发起流式请求
-      const stream = await this.aiClient.chat.completions.create(requestBody);
+      // 发起流式请求（signal 用于超时/断开时中断）
+      const stream = await this.aiClient.chat.completions.create(
+        requestBody,
+        signal ? { signal } : undefined
+      );
 
       let fullContent = "";
       let toolCallsMap = new Map(); // 用于累积工具调用
