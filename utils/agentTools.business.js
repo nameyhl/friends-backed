@@ -9,6 +9,7 @@
 
 import AmapService from "../services/amap.service.js";
 import AiActionService from "../services/aiAction.service.js";
+import MemberAliasService from "../services/memberAlias.service.js";
 import CircleMapDao from "../dao/circleMap.dao.js";
 import LightStoreDao from "../dao/ligntStore.dao.js";
 import ActivityDao from "../dao/activity.dao.js";
@@ -18,6 +19,72 @@ import BizError, { BIZ } from "../configs/errors.js";
 // ============ 工具定义（给模型看的说明书） ============
 
 export const TOOLS_DEFINITIONS = [
+  {
+    type: "function",
+    function: {
+      name: "ask_user",
+      description:
+        "向用户发起结构化提问并等待回答。缺少必填字段、成员称呼存在歧义、或需要在多个候选间让用户选择时，必须用本工具提问，不要用纯文本追问。一次最多 4 个字段。",
+      parameters: {
+        type: "object",
+        properties: {
+          question: {
+            type: "string",
+            description: "一句话问句，面向用户，不罗列字段"
+          },
+          fields: {
+            type: "array",
+            description: "要用户填写的字段，最多 4 个",
+            items: {
+              type: "object",
+              properties: {
+                key: { type: "string", description: "答案键，英文，如 startTime / invitee_1" },
+                label: { type: "string", description: "字段名，中文，如「开始时间」" },
+                type: {
+                  type: "string",
+                  enum: ["text", "number", "datetime", "select", "multi_select", "member_select"],
+                  description: "控件类型，选人用 member_select"
+                },
+                required: { type: "boolean", description: "是否必填，默认 true" },
+                placeholder: { type: "string", description: "输入提示" },
+                options: {
+                  type: "array",
+                  description: "select / multi_select / member_select 的候选",
+                  items: {
+                    type: "object",
+                    properties: {
+                      value: { type: "string" },
+                      label: { type: "string" },
+                      hint: { type: "string", description: "辅助说明，如同名者的区分线索" }
+                    },
+                    required: ["value", "label"]
+                  }
+                }
+              },
+              required: ["key", "label", "type"]
+            }
+          }
+        },
+        required: ["question", "fields"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "resolve_member",
+      description:
+        "把用户口头提到的称呼（昵称、别名、小名、拼音）解析成当前圈子内的成员 userId。返回 ambiguous=true 时必须用 ask_user 让用户从 candidates 中选择，严禁自行猜测。",
+      parameters: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "用户原话里的称呼，如「小张」" },
+          limit: { type: "number", description: "返回候选上限，默认 5，最大 10" }
+        },
+        required: ["name"]
+      }
+    }
+  },
   {
     type: "function",
     function: {
@@ -223,11 +290,17 @@ const normalizeRegeo = raw => {
 export function createToolImplementations(context) {
   const amapService = new AmapService();
   const aiActionService = new AiActionService();
+  const memberAliasService = new MemberAliasService();
   const circleMapDao = new CircleMapDao();
   const lightStoreDao = new LightStoreDao();
   const activityDao = new ActivityDao();
   const bindUserDao = new BindUserDao();
   const poiWhitelist = context.poiWhitelist;
+  // 邀请人白名单：只有经过 resolve_member 解析（或用户在选择卡里选中）的 userId 才能写进活动
+  const memberWhitelist = context.memberWhitelist || new Set();
+  // 「称呼 → 候选集」，随追问一起下发，用户选择后据此沉淀别名
+  const memberQueries = [];
+  const aliasEnabled = process.env.AI_MEMBER_ALIAS_ENABLED !== "false";
 
   const rememberPoi = poi => {
     if (poi.lng === null || poi.lat === null) return;
@@ -277,7 +350,72 @@ export function createToolImplementations(context) {
     return { success: false, message: error?.message || "工具执行失败" };
   };
 
+  const memberView = (item, index) => ({
+    userId: item.userId,
+    nickname: item.nickname || item.username || "",
+    alias: item.alias || "",
+    avatar: item.avatar || null,
+    hint: item.hint || "",
+    index: index + 1
+  });
+
   return {
+    /**
+     * 向用户提问：本工具不直接执行，由 Agent 循环识别后挂起，等用户回答再继续
+     */
+    async ask_user() {
+      return {
+        success: false,
+        message: "ask_user 由服务端挂起处理，不会直接返回结果"
+      };
+    },
+
+    /**
+     * 称呼解析：把「小张」解析成圈子内成员 userId，多人命中时返回候选
+     */
+    async resolve_member(args = {}) {
+      try {
+        const name = String(args.name || "").trim();
+        if (!name) {
+          return { success: false, message: "缺少要解析的称呼", missing: ["name"] };
+        }
+
+        const result = await memberAliasService.resolve(context.circleId, name, {
+          userId: context.userId,
+          limit: args.limit,
+          useAlias: aliasEnabled
+        });
+
+        result.candidateIds.forEach(id => memberWhitelist.add(id));
+        result.matched.forEach(item => memberWhitelist.add(item.userId));
+
+        const candidates = result.candidates.map(memberView);
+        const matched = result.matched.map(memberView);
+
+        // 保留候选明细，供 ask_user 的 member_select 兜底填充与别名沉淀使用
+        memberQueries.push({
+          name: result.query,
+          candidateIds: result.candidateIds,
+          candidates
+        });
+
+        return {
+          success: true,
+          query: result.query,
+          ambiguous: result.ambiguous,
+          matched,
+          candidates,
+          message: result.ambiguous
+            ? "圈子里有多位成员匹配该称呼，必须调用 ask_user（member_select）让用户选择，不要猜"
+            : matched.length
+              ? "已唯一命中，可直接使用该 userId"
+              : "圈子里没有匹配的成员，请告知用户并列出可选成员"
+        };
+      } catch (error) {
+        return toToolError(error);
+      }
+    },
+
     async query_circle_context(args = {}) {
       try {
         const scope = args.scope || "recent_points";
@@ -421,6 +559,21 @@ export function createToolImplementations(context) {
         if (toNumber(args.lng) !== null && toNumber(args.lat) !== null) {
           assertCoordinateAllowed(args.lng, args.lat);
         }
+        // 邀请人白名单：防止模型编造 userId 或跳过称呼解析
+        const inviteeIds = Array.isArray(args.inviteeIds) ? args.inviteeIds : [];
+        const unresolved = inviteeIds
+          .map(id => String(id))
+          .filter(id => id && !memberWhitelist.has(id));
+        if (unresolved.length > 0) {
+          return {
+            success: false,
+            message:
+              "邀请人未经解析，请先用 resolve_member 把称呼解析成 userId；若存在重名，必须用 ask_user 让用户选择",
+            missing: ["inviteeIds"],
+            reason: "invitee_not_resolved",
+            unresolved
+          };
+        }
         return await propose("create_activity", args);
       } catch (error) {
         return toToolError(error);
@@ -433,6 +586,15 @@ export function createToolImplementations(context) {
       } catch (error) {
         return toToolError(error);
       }
+    },
+
+    /**
+     * 内部状态（非工具）：供 Agent 循环在挂起时取用
+     * memberQueries 用于追问下发与回答后的别名沉淀
+     */
+    _state: {
+      memberQueries,
+      memberWhitelist
     }
   };
 }

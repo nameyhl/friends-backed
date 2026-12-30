@@ -13,6 +13,12 @@ router.post("/auto", jwtConfig.verify, (req, res) => {
 router.post("/stream", jwtConfig.verify, (req, res) => {
   aiController.stream(req, res);
 });
+router.post("/resume", jwtConfig.verify, (req, res) => {
+  aiController.resume(req, res);
+});
+router.post("/clarify/:id/skip", jwtConfig.verify, (req, res) => {
+  aiController.skipClarify(req, res);
+});
 router.put("/action/:id/cancel", jwtConfig.verify, (req, res) => {
   aiController.cancelAction(req, res);
 });

@@ -10,6 +10,7 @@ import multer from "multer";
 import {
   activityMulter,
   activityPhotoMulter,
+  imageMemoryStorage,
   imageFileFilter
 } from "../configs/multer.config.js";
 import Response from "../configs/response.js";
@@ -19,11 +20,11 @@ const uploadMulter = multer({
   storage: activityMulter
 });
 
-// 活动相册图片（D3-1/A21）：一次一张，thumb 可选，单文件上限 10MB
+// 活动相册图片（D3-1/A21）：一次一张，thumb 可选；图片二进制直接进内存落库，单张上限 5MB
 const photoMulter = multer({
-  storage: activityPhotoMulter,
+  storage: imageMemoryStorage,
   fileFilter: imageFileFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }
+  limits: { fileSize: 5 * 1024 * 1024 }
 });
 
 const router = express.Router();
@@ -55,6 +56,21 @@ router.post("/markRead/:id", jwtConfig.verify, (req, res) => {
 // 到达活动
 router.post("/arrive/:id", jwtConfig.verify, (req, res) => {
   activityController.arriveActivity(req, res);
+});
+
+// 报名参加活动
+router.post("/:id/join", jwtConfig.verify, (req, res) => {
+  activityController.joinActivity(req, res);
+});
+
+// 取消活动（发起人/管理员，同时发圈子公告）
+router.post("/:id/cancel", jwtConfig.verify, (req, res) => {
+  activityController.cancelActivity(req, res);
+});
+
+// 删除活动（发起人/管理员）
+router.delete("/:id", jwtConfig.verify, (req, res) => {
+  activityController.deleteActivity(req, res);
 });
 
 // 删除活动照片（A22）

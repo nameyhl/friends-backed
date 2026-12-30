@@ -3,7 +3,7 @@ import mysql from "mysql2";
 
 class Database {
   constructor() {
-    this.pool = mysql.createPool({
+    const poolConfig = {
       host: process.env.DB_HOST || "localhost",
       user: process.env.DB_USER || "root",
       password: process.env.DB_PASSWORD || "root",
@@ -11,7 +11,17 @@ class Database {
       port: process.env.DB_PORT || 3306,
       connectionLimit: 10,
       waitForConnections: true
-    });
+    };
+    // 云数据库通常强制 TLS：设 DB_SSL=1 开启，DB_SSL_VERIFY=false 可跳过证书校验
+    const sslFlag = String(process.env.DB_SSL || "").toLowerCase();
+    if (sslFlag === "1" || sslFlag === "true") {
+      poolConfig.ssl = {
+        minVersion: "TLSv1.2",
+        rejectUnauthorized:
+          String(process.env.DB_SSL_VERIFY || "true").toLowerCase() !== "false"
+      };
+    }
+    this.pool = mysql.createPool(poolConfig);
     this.promisePool = this.pool.promise();
   }
 

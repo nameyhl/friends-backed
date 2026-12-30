@@ -1,0 +1,14 @@
+﻿
+> friendsbacked@1.0.0 dev
+> set NODE_ENV=development&&nodemon app.js
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ⌘ suppress logs { quiet: true }
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-13 15:51:43] : [32m[info] [0m 服务已启动，监听端口: 3001
+[2026-11-13 15:51:43] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001

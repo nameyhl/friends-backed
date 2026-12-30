@@ -12,9 +12,15 @@ class ChatSocket {
 
     this.wss.on("connection", (ws, req) => {
       const urlParts = req.url.split("?");
-      const path = urlParts[0];
+      let path = urlParts[0] || "";
       const queryString = urlParts[1] || "";
       const queryParams = new URLSearchParams(queryString);
+
+      // 兼容 /ws/{circleId} 前缀：便于通过 vite / nginx 反向代理，
+      // 手机端只需访问前端同源端口，不必直连后端 3001
+      if (path.startsWith("/ws/")) {
+        path = path.slice(3);
+      }
 
       const circleId = path.slice(1);
       const token = queryParams.get("token");

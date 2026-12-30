@@ -25,7 +25,22 @@ class ActivityController {
   }
 
   /**
-   * 新增活动（携带 x-ai-action-id 时以 ai_action 提议内容为准）
+   * 把邀请人入参统一成数组（兼容 FormData 逗号串与 JSON 数组）
+   * @param {*} value 原始入参
+   * @returns {Array} userId 数组；未传时返回 null（用于区分「没传」与「传空数组」）
+   */
+  normalizeInvitees(value) {
+    if (value === undefined || value === null) return null;
+    if (Array.isArray(value)) return value.filter(Boolean).map(String);
+    return String(value)
+      .split(",")
+      .map(item => item.trim())
+      .filter(Boolean);
+  }
+
+  /**
+   * 新增活动（携带 x-ai-action-id 时以 ai_action 提议内容为准，
+   * 但允许前端在确认卡片上修改邀请人）
    */
   async addActivity(req, res) {
     const actionId = req.headers["x-ai-action-id"];
@@ -38,6 +53,8 @@ class ActivityController {
           type: "create_activity"
         });
         const payload = action.payload;
+        // 用户在确认卡片上选的邀请人优先；未传则沿用模型整理好的 inviteeIds
+        const override = this.normalizeInvitees(req.body?.invitees);
         req.body = {
           ...req.body,
           name: payload.name,
@@ -50,7 +67,7 @@ class ActivityController {
               : "",
           type: payload.type,
           detail: payload.detail,
-          invitees: payload.inviteeIds
+          invitees: override === null ? payload.inviteeIds : override
         };
       }
       const activity = await this.ActivityService.addActivity(req);
@@ -113,6 +130,55 @@ class ActivityController {
         req.user.id
       );
       return new Response(res).success(activity);
+    } catch (error) {
+      return this.handleError(res, error);
+    }
+  }
+
+  /**
+   * 报名参加活动
+   */
+  async joinActivity(req, res) {
+    try {
+      const result = await this.ActivityService.joinActivity(
+        req.params.id,
+        req.circleId,
+        req.user.id
+      );
+      return new Response(res).success(result);
+    } catch (error) {
+      return this.handleError(res, error);
+    }
+  }
+
+  /**
+   * 取消活动（发起人/管理员），同时发布圈子公告
+   */
+  async cancelActivity(req, res) {
+    try {
+      const result = await this.ActivityService.cancelActivity(req.params.id, {
+        circleId: req.circleId,
+        userId: req.user.id,
+        role: req.circleRole,
+        reason: req.body?.reason || ""
+      });
+      return new Response(res).success(result);
+    } catch (error) {
+      return this.handleError(res, error);
+    }
+  }
+
+  /**
+   * 删除活动（发起人/管理员）
+   */
+  async deleteActivity(req, res) {
+    try {
+      const result = await this.ActivityService.deleteActivity(req.params.id, {
+        circleId: req.circleId,
+        userId: req.user.id,
+        role: req.circleRole
+      });
+      return new Response(res).success(result);
     } catch (error) {
       return this.handleError(res, error);
     }

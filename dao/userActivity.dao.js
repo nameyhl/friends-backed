@@ -17,6 +17,18 @@ class ActivityModel extends BaseModel {
   }
 
   /**
+   * 逻辑删除某活动的全部参与关系（删除活动时联动）
+   * @param {*} activityId 活动id
+   * @param {*} connection 事务连接
+   */
+  async softDeleteByActivity(activityId, connection = null) {
+    const sql = `UPDATE ${this.tableName}
+      SET isDelete = 1, updatedAt = NOW()
+      WHERE activityId = ? AND isDelete = 0`;
+    return await this.executeSql(sql, [activityId], connection);
+  }
+
+  /**
    * 查询某活动下某个参与人的信息（用于活动列表的邀请人展示）
    * @param {*} activityId 活动ID
    * @param {*} userId 用户ID

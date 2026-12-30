@@ -36,13 +36,44 @@ dotenv.config({ path: envPath });
 
   // 静态文件服务 - 提供上传文件的访问
   const uploadDir = resolve(__dirname, process.env.UPLOAD_DIR || "./uploads");
+  // 图片优先从数据库读取：函数计算实例会被回收，磁盘上的文件留不住
+  const fileAssetRoute = (await import("./routes/fileAsset.route.js")).default;
+  app.use("/file", fileAssetRoute);
   app.use("/uploads", express.default.static(uploadDir));
+  // 库中未命中时回退本地磁盘，方便本地开发
+  app.use("/file", express.default.static(uploadDir));
 
   // 路由
   app.get("/health", (req, res) => {
     res.send("Hello, Friends Backend!");
   });
   app.use("/api", appRoute);
+
+  // 同源托管前端构建产物：单服务部署时页面、/api、/ws 共用一个域名
+  const fs = await import("fs");
+  const frontendDir = process.env.FRONTEND_DIST
+    ? resolve(process.cwd(), process.env.FRONTEND_DIST)
+    : resolve(__dirname, "../friends-WebFrount/dist");
+  const frontendIndex = resolve(frontendDir, "index.html");
+  if (fs.existsSync(frontendIndex)) {
+    app.use(express.default.static(frontendDir));
+    // 前端为 history 路由：非接口/静态资源请求回落到 index.html
+    app.use((req, res, next) => {
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      const p = req.path;
+      if (
+        p === "/api" ||
+        p.startsWith("/api/") ||
+        p.startsWith("/uploads") ||
+        p.startsWith("/file") ||
+        p === "/health"
+      ) {
+        return next();
+      }
+      res.sendFile(frontendIndex);
+    });
+    logger.logInfo(`前端静态资源已托管: ${frontendDir}`);
+  }
 
   // 兜底：未命中路由 → 404/40400；异常 → 对应业务码
   app.use(notFoundHandler);

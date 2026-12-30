@@ -255,6 +255,12 @@ class AiTool {
         }
       };
     } catch (error) {
+      // 主动中断（超时 / 客户端断开）属预期行为，不打异常日志，保留原错误让上层判定
+      const aborted =
+        error?.name === "APIUserAbortError" ||
+        error?.name === "AbortError" ||
+        /aborted/i.test(error?.message || "");
+      if (aborted) throw error;
       console.error("AI流式工具调用失败:", error);
       throw new Error(`AI服务异常: ${error.message}`);
     }

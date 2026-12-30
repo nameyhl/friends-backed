@@ -597,6 +597,18 @@ class CircleMapModel extends BaseModel {
   }
 
   /**
+   * 逻辑删除活动对应的地图点位（删除活动时联动）
+   * @param {*} activityId 活动ID
+   * @param {*} connection 事务连接
+   */
+  async softDeleteActivityPoint(activityId, connection = null) {
+    const sql = `UPDATE ${this.tableName}
+      SET isDelete = 1, updatedAt = NOW()
+      WHERE source = 'activity' AND sourceId = ? AND isDelete = 0`;
+    return await this.executeSql(sql, [activityId], connection);
+  }
+
+  /**
    * 年度足迹报告聚合统计（D6-1）
    * 统计口径与各业务页面一致，并应用可见范围过滤（F8）
    * @param {*} options 查询参数

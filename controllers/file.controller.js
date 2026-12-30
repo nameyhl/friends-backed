@@ -1,6 +1,8 @@
 import Response from "../configs/response.js";
 import FileService from "../services/file.service.js";
 import LoggerConfig from "../configs/logger.config.js";
+import { buildStoredFileName } from "../configs/multer.config.js";
+import { normalizeDateTime } from "../utils/index.js";
 const logger = new LoggerConfig();
 
 class FileController {
@@ -30,13 +32,46 @@ class FileController {
         throw new Error("未上传文件");
       }
 
-      const fileDataList = files.map(file => ({
-        ...req.body,
-        path: `/file/${req.body.circleMapId}/${file.filename}`
-      }));
+      const body = req.body || {};
+      if (!body.circleMapId) {
+        throw new Error("缺少 circleMapId");
+      }
+      let fileTimes = [];
+      try {
+        const parsed = JSON.parse(body.fileTimes || "[]");
+        if (Array.isArray(parsed)) fileTimes = parsed;
+      } catch (error) {
+        fileTimes = [];
+      }
+
+      const fileDataList = files.map((file, index) => {
+        const storedName = buildStoredFileName(file);
+        const data = {
+          name: file.originalname,
+          circleMapId: body.circleMapId,
+          path: `/file/${body.circleMapId}/${storedName}`
+        };
+        if (body.uploader !== undefined) data.uploader = body.uploader;
+        if (body.description !== undefined) data.description = body.description;
+        // 拍摄时间按文件逐个写入；兼容旧的整批 createdAt，未传时由模型兜底当前时间
+        const shotAt =
+          normalizeDateTime(fileTimes[index]) ||
+          normalizeDateTime(body.createdAt);
+        if (shotAt) data.createdAt = shotAt;
+        // 二进制随记录一起交给服务层落库，不再依赖实例本地磁盘
+        const blob = file.buffer
+          ? {
+              path: data.path,
+              mimeType: file.mimetype,
+              size: file.buffer.length,
+              data: file.buffer
+            }
+          : null;
+        return { data, blob };
+      });
 
       const results = await this.fileService.batchUpload(fileDataList);
-      const fileUrls = fileDataList.map(item => item.path);
+      const fileUrls = fileDataList.map(item => item.data.path);
 
       new Response(res).success({
         message: "文件上传成功",
@@ -55,6 +90,25 @@ class FileController {
    * @param {*} res 响应对象
    * @returns 文件内容
    */
+  /**
+   * 删除图片
+   * @param {*} req
+   * @param {*} res
+   * @returns 删除结果
+   */
+  async deleteFile(req, res) {
+    try {
+      const result = await this.fileService.deleteFile(req.params.id, req.user?.id);
+      new Response(res).success({
+        message: "删除成功",
+        ...result
+      });
+    } catch (error) {
+      console.error("删除图片失败:", error.message);
+      new Response(res).error(error.message);
+    }
+  }
+
   async getFile(req, res) {
     try {
       const fileContent = await this.fileService.getFile(

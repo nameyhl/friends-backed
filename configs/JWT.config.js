@@ -1,8 +1,9 @@
 import jwt from "jsonwebtoken";
 import Response from "../configs/response.js";
 
-const SECRET_KEY = process.env.SECRET_KEY;
-const EXPIRES_IN = process.env.EXPIRES_IN;
+// 生产环境变量若未注入则使用与开发环境一致的默认值，避免签名失败
+const SECRET_KEY = process.env.SECRET_KEY || "uE8tC8zT8aK9oS3";
+const EXPIRES_IN = process.env.EXPIRES_IN || "1d";
 
 class JWTConfig {
   constructor() {

@@ -1,4 +1,5 @@
 import FileDao from "../dao/file.dao.js";
+import FileBlobDao from "../dao/fileBlob.dao.js";
 import CircleMapDao from "../dao/circleMap.dao.js";
 import { v4 as uuidv4 } from "uuid";
 let circleMapDao = new CircleMapDao();
@@ -11,7 +12,40 @@ let circleMapDao = new CircleMapDao();
 class FileService {
   constructor() {
     this.fileDao = new FileDao();
+    this.fileBlobDao = new FileBlobDao();
   }
+
+  /**
+   * 归一化上传入参：兼容 { data, blob } 与旧的裸文件对象两种形式
+   * @param {*} item 上传项
+   */
+  normalizeUploadItem(item) {
+    if (item && item.data) {
+      return { data: { ...item.data }, blob: item.blob || null };
+    }
+    return { data: { ...item }, blob: null };
+  }
+
+  /**
+   * 落库一条文件记录及其二进制
+   * @param {*} item 上传项
+   */
+  async createWithBlob(item) {
+    const { data, blob } = this.normalizeUploadItem(item);
+    data.id = uuidv4();
+    await this.fileDao.upload(data);
+    if (blob) {
+      try {
+        await this.fileBlobDao.save(blob);
+      } catch (error) {
+        // 二进制写失败时把记录软删，避免留下指向空内容的脏数据
+        await this.fileDao.executeSql(`UPDATE files SET isDelete = 1 WHERE id = ?`, [data.id]);
+        throw error;
+      }
+    }
+    return data;
+  }
+
   /**
    * 上传文件
    * @async
@@ -21,8 +55,7 @@ class FileService {
    * @description 用于上传文件到数据库
    */
   async upload(file) {
-    file.id = uuidv4();
-    return await this.fileDao.upload(file);
+    return await this.createWithBlob(file);
   }
 
   /**
@@ -34,11 +67,11 @@ class FileService {
    * @description 用于批量上传多个文件到数据库
    */
   async batchUpload(files) {
-    const uploadPromises = files.map(file => {
-      file.id = uuidv4();
-      return this.fileDao.upload(file);
-    });
-    return await Promise.all(uploadPromises);
+    const results = [];
+    for (const item of files) {
+      results.push(await this.createWithBlob(item));
+    }
+    return results;
   }
 
   /**
@@ -51,6 +84,49 @@ class FileService {
    * @description 用于从数据库中获取文件内容
    */
   // 获取文件
+  /**
+   * 判断是否有权删除某张图片：上传者本人或超级管理员
+   * @param {*} file 文件记录
+   * @param {*} userId 当前用户ID
+   */
+  async canDelete(file, userId) {
+    if (!userId) return false;
+    if (String(file.uploader) === String(userId)) return true;
+    try {
+      const rows = await this.fileDao.querySql(
+        "SELECT isSuperAdmin FROM user WHERE id = ? LIMIT 1",
+        [userId]
+      );
+      return Number(rows?.[0]?.isSuperAdmin) === 1;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 删除图片：软删记录 + 清掉二进制
+   * @param {*} id 文件ID
+   * @param {*} userId 当前用户ID
+   */
+  async deleteFile(id, userId) {
+    if (!id) throw new Error("缺少图片ID");
+
+    const file = await this.fileDao.findById(id);
+    if (!file || Number(file.isDelete) === 1) {
+      throw new Error("图片不存在或已删除");
+    }
+    if (!(await this.canDelete(file, userId))) {
+      throw new Error("没有权限删除这张图片");
+    }
+
+    await this.fileDao.executeSql(`UPDATE files SET isDelete = 1 WHERE id = ?`, [id]);
+    for (const path of [file.path, file.thumbPath]) {
+      if (path) await this.fileBlobDao.deleteByPath(path);
+    }
+
+    return { id: file.id, path: file.path };
+  }
+
   async getFile(id, userId = "") {
     try {
       // 1、获取当前用户可见的点亮地图

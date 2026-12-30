@@ -3,11 +3,19 @@ import UserDao from "../dao/user.dao.js";
 import UserActivityDao from "../dao/userActivity.dao.js";
 import ActivityPhotoDao from "../dao/activityPhoto.dao.js";
 import FileDao from "../dao/file.dao.js";
+import FileBlobDao from "../dao/fileBlob.dao.js";
+import { buildStoredFileName } from "../configs/multer.config.js";
 import CircleMapDao from "../dao/circleMap.dao.js";
+import BindUserDao from "../dao/bindUser.dao.js";
+import CircleAnnouncementDao from "../dao/circleAnnouncement.dao.js";
 import CircleMapService from "./circleMap.service.js";
 import BizError, { BIZ } from "../configs/errors.js";
 import { isCircleAdmin } from "../utils/role.js";
+import { normalizeDateTime, formatTime } from "../utils/index.js";
 import { v4 as uuidv4 } from "uuid";
+
+/** 每条圈子最多保留的公告数量（与 circle.service 保持一致） */
+const MAX_ANNOUNCEMENTS = 3;
 
 /**
  * 解析 "lng,lat" 字符串
@@ -33,8 +41,11 @@ class ActicityService {
     this.UserActivityDao = new UserActivityDao();
     this.ActivityPhotoDao = new ActivityPhotoDao();
     this.FileDao = new FileDao();
+    this.FileBlobDao = new FileBlobDao();
     this.CircleMapDao = new CircleMapDao();
     this.CircleMapService = new CircleMapService();
+    this.BindUserDao = new BindUserDao();
+    this.CircleAnnouncementDao = new CircleAnnouncementDao();
   }
 
   /**
@@ -51,6 +62,35 @@ class ActicityService {
       return { ...fields, geoStatus: 1, geoRetry: 0, geoUpdatedAt: new Date() };
     } catch (error) {
       return { geoStatus: 0, geoRetry: 0, geoUpdatedAt: new Date() };
+    }
+  }
+
+  /**
+   * 过滤邀请人：只保留本圈成员（查询失败时降级为原样返回，不阻断创建）
+   * @param {string} circleId 圈子ID
+   * @param {Array} invitees 邀请人 userId 列表
+   */
+  async filterCircleMembers(circleId, invitees = []) {
+    // 先剔除空值再转字符串，避免 null/undefined 变成 "null" 这样的假 userId
+    const list = (Array.isArray(invitees) ? invitees : [])
+      .filter(id => id !== undefined && id !== null && String(id).trim() !== "")
+      .map(id => String(id).trim());
+    if (!list.length) return [];
+    try {
+      const rows = await this.BindUserDao.getCircleUserList(circleId);
+      const allowed = new Set((rows || []).map(row => String(row.userId)));
+      if (!allowed.size) return list;
+      const kept = list.filter(id => allowed.has(id));
+      const dropped = list.filter(id => !allowed.has(id));
+      if (dropped.length) {
+        console.warn(
+          `⚠️ 活动邀请人不在圈子内已剔除 circleId=${circleId} userIds=${dropped.join(",")}`
+        );
+      }
+      return kept;
+    } catch (error) {
+      console.warn("⚠️ 邀请人圈子校验失败，跳过过滤:", error.message);
+      return list;
     }
   }
 
@@ -172,9 +212,16 @@ class ActicityService {
     activity.circleId = req.circleId;
 
     // 解析邀请人列表（兼容数组和逗号分隔字符串）
-    const invitees = Array.isArray(activity.invitees)
+    let invitees = Array.isArray(activity.invitees)
       ? activity.invitees
       : (activity.invitees || "").split(",").filter(Boolean);
+
+    // 邀请人必须属于本圈：AI 链路模型可能编造 userId，手工链路也可能传脏数据
+    invitees = await this.filterCircleMembers(activity.circleId, invitees);
+
+    // 发起人默认就是参与人（否则自己看不到未读、也不能上传照片）
+    const creatorId = String(activity.creator || req.user.id);
+    invitees = [creatorId, ...invitees.filter(id => id !== creatorId)];
 
     // 将 invitees 转为逗号分隔字符串存储
     activity.invitees = invitees.join(",");
@@ -260,6 +307,27 @@ class ActicityService {
   }
 
   /**
+   * 保存图片二进制（事务内可用）
+   * @param {*} path 公开路径 /file/...
+   * @param {*} file multer 内存文件对象
+   * @param {*} connection 事务连接
+   */
+  async saveImageBlob(path, file, connection = null) {
+    if (!path || !file?.buffer) return;
+    const sql = `INSERT INTO file_blobs (path, mimeType, size, data, createdAt)
+      VALUES (?, ?, ?, ?, NOW())
+      ON DUPLICATE KEY UPDATE
+        mimeType = VALUES(mimeType),
+        size = VALUES(size),
+        data = VALUES(data)`;
+    await this.FileBlobDao.executeSql(
+      sql,
+      [path, file.mimetype, file.buffer.length, file.buffer],
+      connection
+    );
+  }
+
+  /**
    * 上传活动照片（A21）
    * @param {*} activityId 活动ID
    * @param {*} options { circleId, userId, files, body }
@@ -275,9 +343,14 @@ class ActicityService {
     const mapPointId = await this.CircleMapDao.findActivityPointId(activityId);
     if (!mapPointId) throw new BizError(BIZ.ACTIVITY_POINT_MISSING);
 
-    // 用存储目录约定拼公开路径，避免 Windows 下 multer 返回反斜杠路径
-    const toPublicPath = item =>
-      item ? `/file/activity/${activityId}/album/${item.filename}` : null;
+    // 图片二进制落库：文件名用随机串，实例回收后依然可读
+    const fileName = buildStoredFileName(file);
+    const thumbName = thumb ? buildStoredFileName(thumb) : null;
+    const filePath = `/file/activity/${activityId}/album/${fileName}`;
+    const thumbPath = thumbName
+      ? `/file/activity/${activityId}/album/${thumbName}`
+      : null;
+
     const toInt = value => {
       const parsed = Number.parseInt(value, 10);
       return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
@@ -287,6 +360,7 @@ class ActicityService {
     const photoId = uuidv4();
     const width = toInt(body?.width);
     const height = toInt(body?.height);
+    const shotAt = normalizeDateTime(body?.createdAt);
 
     await this.FileDao.transaction(async connection => {
       await this.FileDao.createWithConn(
@@ -294,14 +368,20 @@ class ActicityService {
           id: fileId,
           circleMapId: mapPointId,
           name: file.originalname,
-          path: toPublicPath(file),
-          thumbPath: toPublicPath(thumb),
+          path: filePath,
+          thumbPath,
           width,
           height,
           uploader: userId,
+          ...(shotAt ? { createdAt: shotAt } : {}),
         },
         connection
       );
+
+      await this.saveImageBlob(filePath, file, connection);
+      if (thumbPath) {
+        await this.saveImageBlob(thumbPath, thumb, connection);
+      }
 
       await this.ActivityPhotoDao.createWithConn(
         {
@@ -421,6 +501,136 @@ class ActicityService {
    */
   async arriveActivity(activityId, userId) {
     return await this.UserActivityDao.arriveActivity(activityId, userId);
+  }
+
+  /**
+   * 报名参加（活动未取消、未结束时，圈内成员可自助加入）
+   * @param {string} activityId 活动ID
+   * @param {string} circleId 圈子ID
+   * @param {string} userId 当前用户
+   */
+  async joinActivity(activityId, circleId, userId) {
+    const activity = await this.getActivityOrThrow(activityId, circleId);
+    if (activity.status === "cancelled") {
+      throw new BizError(BIZ.VALIDATION, "活动已取消，无法报名");
+    }
+    if (activity.endTime && new Date(activity.endTime) < new Date()) {
+      throw new BizError(BIZ.VALIDATION, "活动已结束，无法报名");
+    }
+
+    const exists = await this.UserActivityDao.getOne({ activityId, userId });
+    if (!exists) {
+      await this.ActivityDao.transaction(async connection => {
+        await this.UserActivityDao.createWithConn(
+          { id: uuidv4(), userId, activityId },
+          connection
+        );
+        await this.ActivityDao.appendInvitee(activityId, userId, connection);
+      });
+    }
+
+    return await this.getActivityDetail(activityId, circleId, userId);
+  }
+
+  /**
+   * 取消活动（发起人或管理员），并在圈子里发一条公告
+   * @param {string} activityId 活动ID
+   * @param {*} options { circleId, userId, role, reason }
+   */
+  async cancelActivity(activityId, { circleId, userId, role, reason = "" }) {
+    const activity = await this.getActivityOrThrow(activityId, circleId);
+    if (activity.status === "cancelled") {
+      throw new BizError(BIZ.DUPLICATE, "活动已取消");
+    }
+    if (activity.creator !== userId && !isCircleAdmin(role)) {
+      throw new BizError(BIZ.ROLE_NOT_ENOUGH, "只有发起人或管理员可以取消活动");
+    }
+
+    let announcement = "";
+    await this.ActivityDao.transaction(async connection => {
+      const affected = await this.ActivityDao.markCancelled(activityId, circleId, connection);
+      if (!affected) {
+        throw new BizError(BIZ.DUPLICATE, "活动已取消");
+      }
+      // 活动取消后不再出现在圈子地图上：点位与活动同生命周期
+      await this.CircleMapDao.softDeleteActivityPoint(activityId, connection);
+      announcement = await this.createCancelAnnouncement(
+        activity,
+        userId,
+        reason,
+        connection
+      );
+    });
+
+    const detail = await this.getActivityDetail(activityId, circleId, userId, role);
+    return { ...detail, announcement };
+  }
+
+  /**
+   * 删除活动（发起人或管理员）：活动、参与关系、地图点位一并逻辑删除
+   * @param {string} activityId 活动ID
+   * @param {*} options { circleId, userId, role }
+   */
+  async deleteActivity(activityId, { circleId, userId, role }) {
+    const activity = await this.getActivityOrThrow(activityId, circleId);
+    if (activity.creator !== userId && !isCircleAdmin(role)) {
+      throw new BizError(BIZ.ROLE_NOT_ENOUGH, "只有发起人或管理员可以删除活动");
+    }
+
+    await this.ActivityDao.transaction(async connection => {
+      const affected = await this.ActivityDao.softDeleteById(activityId, circleId, connection);
+      if (!affected) {
+        throw new BizError(BIZ.NOT_FOUND, "活动不存在");
+      }
+      await this.UserActivityDao.softDeleteByActivity(activityId, connection);
+      await this.CircleMapDao.softDeleteActivityPoint(activityId, connection);
+    });
+
+    return { id: activityId, deleted: true };
+  }
+
+  /**
+   * 取消活动时写入圈子公告
+   * 公告条数有上限（3 条），达到上限时顶掉最旧的一条非置顶公告，避免取消公告被拒
+   * @param {*} activity 活动
+   * @param {string} operatorId 操作人
+   * @param {string} reason 取消原因
+   * @param {*} connection 事务连接
+   */
+  async createCancelAnnouncement(activity, operatorId, reason, connection) {
+    const content = `活动「${activity.name}」已取消${
+      reason ? `：${String(reason).trim().slice(0, 100)}` : ""
+    }`;
+
+    const active = await this.CircleAnnouncementDao.lockActiveByCircle(
+      activity.circleId,
+      connection
+    );
+    if (active.length >= MAX_ANNOUNCEMENTS) {
+      const oldest = await this.CircleAnnouncementDao.findOldestReplaceable(
+        activity.circleId,
+        connection
+      );
+      if (oldest) {
+        await this.CircleAnnouncementDao.softDelete(oldest, activity.circleId);
+      }
+    }
+
+    const now = formatTime(new Date());
+    await this.CircleAnnouncementDao.createAnnouncement(
+      {
+        id: uuidv4(),
+        circleId: activity.circleId,
+        creatorId: operatorId,
+        content: content.slice(0, 500),
+        pinned: 0,
+        createdAt: now,
+        updatedAt: now
+      },
+      connection
+    );
+
+    return content;
   }
 }
 

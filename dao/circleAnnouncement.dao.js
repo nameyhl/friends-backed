@@ -87,6 +87,21 @@ class CircleAnnouncementDao extends BaseModel {
     const result = await this.executeSql(sql, [id, circleId]);
     return result.affectedRows;
   }
+
+  /**
+   * 取一条最该被顶掉的公告（优先非置顶、最早发布）
+   * 用于「活动取消」这类系统公告在达到条数上限时腾位置
+   * @param {*} circleId 圈子id
+   * @param {*} connection 事务连接
+   */
+  async findOldestReplaceable(circleId, connection = null) {
+    const sql = `SELECT id FROM ${this.tableName}
+      WHERE circleId = ? AND isDelete = 0
+      ORDER BY pinned ASC, createdAt ASC, id ASC
+      LIMIT 1`;
+    const rows = await this.querySql(sql, [circleId], connection);
+    return rows[0]?.id || null;
+  }
 }
 
 export default CircleAnnouncementDao;

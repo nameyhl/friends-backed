@@ -50,6 +50,21 @@ export const imageFileFilter = (req, file, cb) => {
   }
 };
 
+/**
+ * 生成落库用的文件名：字段名-时间戳-随机串.扩展名
+ * 说明：不使用原始中文文件名，避免 URL 编码与重名问题
+ * @param {*} file multer 文件对象
+ */
+export const buildStoredFileName = file => {
+  const matched = String(file.originalname || "").toLowerCase().match(/\.[0-9a-z]+$/);
+  const ext = matched ? matched[0] : "";
+  const random = Math.random().toString(36).slice(2, 10);
+  return `${file.fieldname || "file"}-${Date.now()}-${random}${ext}`;
+};
+
+// 图片内存存储：图片二进制最终写入数据库，不落磁盘（平台实例回收会清空 /tmp）
+export const imageMemoryStorage = multer.memoryStorage();
+
 // 常用图片
 export const multerStorage = multer.diskStorage({
   destination: (req, file, cb) => {

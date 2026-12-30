@@ -9,6 +9,20 @@ class UserController {
   }
 
   /**
+   * 把底层错误转成可读提示
+   * mysql2 在连接被拒时抛出的 AggregateError 没有 message，直接写日志会是空白
+   * @param {*} error 原始错误
+   */
+  describeError(error) {
+    const code = error?.code || "";
+    if (["ECONNREFUSED", "PROTOCOL_CONNECTION_LOST", "ETIMEDOUT", "ENOTFOUND"].includes(code)) {
+      return `数据库连接失败(${code})，请确认 MySQL 已启动`;
+    }
+    if (error?.message) return error.message;
+    return `请求失败(${code || "unknown"})`;
+  }
+
+  /**
    * 用户登录
    * @param {*} req 请求对象
    * @param {*} res 响应对象
@@ -22,8 +36,9 @@ class UserController {
       new Response(res).success(user);
     } catch (error) {
       // 记录错误日志
-      logger.logError(error.message);
-      new Response(res).error(error.message);
+      const message = this.describeError(error);
+      logger.logError(`登录失败: ${message}${error?.stack ? `\n${error.stack}` : ""}`);
+      new Response(res).error(message);
     }
   }
 
@@ -38,8 +53,9 @@ class UserController {
       new Response(res).success({ user });
     } catch (error) {
       // 记录错误日志
-      logger.logError(error.message);
-      new Response(res).error(error.message);
+      const message = this.describeError(error);
+      logger.logError(`注册失败: ${message}${error?.stack ? `\n${error.stack}` : ""}`);
+      new Response(res).error(message);
     }
   }
 

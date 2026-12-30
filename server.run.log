@@ -1,0 +1,74 @@
+
+> friendsbacked@1.0.0 dev
+> set NODE_ENV=development&&nodemon app.js
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ◈ encrypted .env [www.dotenvx.com]
+[2026-11-19 14:32:15] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:32:15] : [32m[info] [0m 服务已启动，监听端口: 3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ◈ secrets for agents [www.dotenvx.com]
+[2026-11-19 14:32:25] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:32:25] : [32m[info] [0m 服务已启动，监听端口: 3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ⌘ enable debugging { debug: true }
+[2026-11-19 14:32:41] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:32:41] : [32m[info] [0m 服务已启动，监听端口: 3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ⌘ enable debugging { debug: true }
+[2026-11-19 14:35:32] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:35:32] : [32m[info] [0m 服务已启动，监听端口: 3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ◈ encrypted .env [www.dotenvx.com]
+[2026-11-19 14:36:10] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:36:10] : [32m[info] [0m 服务已启动，监听端口: 3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node app.js`[39m
+◇ injected env (15) from .env.development // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+[2026-11-19 14:36:19] : [32m[info] [0m WebSocket服务已启动，监听端口: 3001
+当前环境: development
+所有环境变量: { NODE_ENV: 'development', PORT: '3001' }
+[2026-11-19 14:36:19] : [32m[info] [0m 服务已启动，监听端口: 3001
+
+[2026-11-19 14:46:21] : [31m[error] [0m 
+[2026-11-19 14:46:21] : [90m [0m 位置: [34muser.controller.js:25:14[0m
+[2026-11-19 14:46:21] : [90m [0m 调用栈:
+[2026-11-19 14:46:21] : [90m [0m  at UserController.login (file:///C:/Users/yyy/Desktop/11/friends/friends-backed/controllers/user.controller.js:25:14)
+[2026-11-19 14:46:21] : [90m [0m  at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[2026-11-19 14:46:46] : [31m[error] [0m 
+[2026-11-19 14:46:46] : [90m [0m 位置: [34muser.controller.js:25:14[0m
+[2026-11-19 14:46:46] : [90m [0m 调用栈:
+[2026-11-19 14:46:46] : [90m [0m  at UserController.login (file:///C:/Users/yyy/Desktop/11/friends/friends-backed/controllers/user.controller.js:25:14)
+[2026-11-19 14:46:46] : [90m [0m  at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[2026-11-19 14:47:04] : [31m[error] [0m 
+[2026-11-19 14:47:04] : [90m [0m 位置: [34muser.controller.js:25:14[0m
+[2026-11-19 14:47:04] : [90m [0m 调用栈:
+[2026-11-19 14:47:04] : [90m [0m  at UserController.login (file:///C:/Users/yyy/Desktop/11/friends/friends-backed/controllers/user.controller.js:25:14)
+[2026-11-19 14:47:04] : [90m [0m  at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+[2026-11-19 14:47:33] : [31m[error] [0m 
+[2026-11-19 14:47:33] : [90m [0m 位置: [34muser.controller.js:41:14[0m
+[2026-11-19 14:47:33] : [90m [0m 调用栈:
+[2026-11-19 14:47:33] : [90m [0m  at UserController.register (file:///C:/Users/yyy/Desktop/11/friends/friends-backed/controllers/user.controller.js:41:14)
+[2026-11-19 14:47:33] : [90m [0m  at process.processTicksAndRejections (node:internal/process/task_queues:103:5)

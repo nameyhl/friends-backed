@@ -22,3 +22,13 @@ export function formatTime(time = "") {
 
   return localTime.toISOString().slice(0, 19).replace("T", " ");
 }
+
+/**
+ * 校验 YYYY-MM-DD HH:mm:ss 格式的时间字符串
+ * @param {*} value 待校验的值
+ * @returns {string} 合法时原样返回，非法返回空串
+ */
+export function normalizeDateTime(value = "") {
+  if (typeof value !== "string") return "";
+  return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? value : "";
+}
